@@ -15,6 +15,8 @@ typedef struct {
 
 typedef struct {
     int volume;
+    double gain;
+    double frame_gain_delta;
     int modulation;
     int slide_rate;
     bool slide_fine;

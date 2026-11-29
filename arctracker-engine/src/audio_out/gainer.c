@@ -3,9 +3,11 @@
 #include <math.h>
 #include "player/module.h"
 
+static int modulate_volume(const gainer_state_t *);
 static const float *get_curve(gainer_state_t *state);
 static void apply_volume_slide(gainer_state_t *state);
 static void apply_tremolo(gainer_state_t *state);
+static void calculate_gain_for_tick(gainer_state_t *, int, unsigned long);
 
 void gainer_init_curves(gain_curves_t *gain_curves)
 {
@@ -24,6 +26,8 @@ gainer_state_t gainer_init(const gain_curves_t *gain_curves, const volume_mappin
     assert(gain_curves->initialised);
     const gainer_state_t state = {
         .volume = INTERNAL_VOLUME_MAX,
+        .gain = 1.0f,
+        .frame_gain_delta = 0.0f,
         .modulation = 0,
         .slide_rate = 0,
         .slide_fine = false,
@@ -38,28 +42,32 @@ gainer_state_t gainer_init(const gain_curves_t *gain_curves, const volume_mappin
 
 void gainer_apply(gainer_state_t *state, float *channel_buffer, const unsigned int frames_requested)
 {
-    int volume = state->volume + state->modulation;
-    if (volume < 0) volume = 0;
-    if (volume > INTERNAL_VOLUME_MAX) volume = INTERNAL_VOLUME_MAX;
-    const float *curve = get_curve(state);
-    const float gain = curve[volume];
+    double gain = state->gain;
+    const double gain_delta = state->frame_gain_delta;
     assert(gain >= 0.0);
     assert(gain <= 1.0);
     for (unsigned int frame = 0; frame < frames_requested; frame++)
     {
-        channel_buffer[frame] *= gain;
+        channel_buffer[frame] *= (float) gain;
+        gain += gain_delta;
+        if (gain > 1.0f) gain = 1.0f;
+        if (gain < 0.0f) gain = 0.0f;
     }
+    state->gain = gain;
 }
 
 void gainer_tick(gainer_state_t *state, const int ticks, const int ticks_per_event, const unsigned long frames_until_next_tick)
 {
     (void) ticks_per_event;
     (void) frames_until_next_tick;
-    if (ticks == 0) return;
-    if (state->slide_rate != 0 && !state->slide_fine)
+    const int volume_start = modulate_volume(state);
+    if (ticks == 0 && state->slide_fine)
         apply_volume_slide(state);
-    if (state->tremolo.enabled)
+    if (ticks != 0 && !state->slide_fine)
+        apply_volume_slide(state);
+    if (ticks != 0 || !state->tremolo.enabled)
         apply_tremolo(state);
+    calculate_gain_for_tick(state, volume_start, frames_until_next_tick);
 }
 
 void gainer_set_volume(gainer_state_t *state, const int volume)
@@ -70,18 +78,7 @@ void gainer_set_volume(gainer_state_t *state, const int volume)
 void gainer_volume_slide_on(gainer_state_t *state, const int slide_rate, const bool fine)
 {
     state->slide_rate = slide_rate;
-    if (fine)
-    {
-        int new_volume = state->volume + state->slide_rate;
-        if (new_volume < 0) new_volume = 0;
-        if (new_volume > INTERNAL_VOLUME_MAX) new_volume = INTERNAL_VOLUME_MAX;
-        state->volume = new_volume;
-        state->slide_fine = true;
-    }
-    else
-    {
-        state->slide_fine = false;
-    }
+    state->slide_fine = fine;
 }
 
 void gainer_volume_slide_off(gainer_state_t *state)
@@ -105,12 +102,19 @@ void gainer_tremolo_on(gainer_state_t *state, const int rate, const int depth, c
 void gainer_tremolo_off(gainer_state_t *state)
 {
     state->tremolo.enabled = false;
-    state->modulation = 0;
 }
 
 void gainer_set_volume_mapping(gainer_state_t *state, const volume_mapping_type_t volume_mapping_type)
 {
     state->volume_mapping = volume_mapping_type;
+}
+
+static int modulate_volume(const gainer_state_t *state)
+{
+    const int volume = state->volume + state->modulation;
+    if (volume < 0) return 0;
+    if (volume > INTERNAL_VOLUME_MAX) return INTERNAL_VOLUME_MAX;
+    return volume;
 }
 
 static const float *get_curve(gainer_state_t *state)
@@ -122,6 +126,10 @@ static const float *get_curve(gainer_state_t *state)
 
 static void apply_volume_slide(gainer_state_t *state)
 {
+    if (state->slide_rate == 0)
+    {
+        return;
+    }
     int new_volume = state->volume + state->slide_rate;
     if (new_volume < 0) new_volume = 0;
     if (new_volume > INTERNAL_VOLUME_MAX) new_volume = INTERNAL_VOLUME_MAX;
@@ -130,10 +138,24 @@ static void apply_volume_slide(gainer_state_t *state)
 
 static void apply_tremolo(gainer_state_t *state)
 {
+    if (!state->tremolo.enabled)
+    {
+        state->modulation = 0;
+        return;
+    }
     const uint8_t rate = state->tremolo.rate;
     const uint8_t depth = state->tremolo.depth;
     const float lfo_value = lfo_pt_waveform(state->tremolo.waveform, state->tremolo.phase);
     const float modulation = lfo_value * (float) depth * 16.0f;
     state->modulation = (int) modulation;
     state->tremolo.phase = (state->tremolo.phase + rate) % PT_LFO_WAVELENGTH;
+}
+
+static void calculate_gain_for_tick(gainer_state_t *state, const int volume_start, const unsigned long frames)
+{
+    const float *curve = get_curve(state);
+    state->gain = curve[volume_start];
+    const int volume_end = modulate_volume(state);
+    const double tick_gain_delta = curve[volume_end] - state->gain;
+    state->frame_gain_delta = tick_gain_delta / (float) frames;
 }

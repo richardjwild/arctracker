@@ -65,10 +65,10 @@ void process_track_event_commands(const event_t *event, const player_instrument_
     audio_spatialiser_t *spatialiser = &channel->audio_spatialiser;
     track_command_state_t *command_state = &track->command_state;
     process_pitch_slide_cmd(get_priority_cmd(event, is_pitch_slide_cmd), generator, command_state);
+    process_set_volume_cmd(event, gainer_state);
     process_volume_slide_cmd(get_priority_cmd(event, is_volume_slide_cmd), gainer_state);
     process_vibrato_cmd(event, generator, command_state);
     process_tremolo_cmd(event, gainer_state, command_state);
-    process_set_volume_cmd(event, gainer_state);
     process_set_glissando_cmd(event, generator);
     process_set_vibrato_waveform_cmd(event, command_state);
     process_set_tremolo_waveform_cmd(event, command_state);
