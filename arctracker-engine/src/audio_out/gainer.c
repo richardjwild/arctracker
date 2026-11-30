@@ -167,12 +167,12 @@ static void apply_tremolo(gainer_state_t *state)
 }
 
 /*
- * Traditional trackers apply volume slides and tremolo once at the beginning of each tick. That causes a discontinuity
- * in the audio signal, which is normally aurally innocuous, but it produces audible zipper noise on a spectrally pure
- * sound at higher slide rates. (This is precisely the situation you will have if you are, for example, trying to
+ * Traditional trackers apply volume slides and tremolo by adjusting volume once per tick. That causes a discontinuity
+ * in the audio signal, which is innocuous much of the time, but on a spectrally pure sound at higher slide rates it
+ * produces audible zipper noise. (This is precisely the situation you will have if, for example, you are trying to
  * synthesize a kick drum sound by applying pitch and volume slides to a looped sine wave). To avoid this, we need to
- * modulate the volume much more smoothly. We therefore calculate the required gain at the beginning and the end of
- * the tick, then we calculate the amount (frame_gain_delta) to adjust the gain by each sample frame. The adjustment
+ * modulate the volume much more smoothly. We therefore calculate the gain required at the beginning and the end of
+ * each tick, then we calculate the amount (frame_gain_delta) to adjust the gain by each sample frame. The adjustment
  * is then applied in the gainer_apply function. If tremolo is off and no volume slide is happening, frame_gain_delta
  * will come out as zero.
  */
