@@ -56,10 +56,8 @@ void gainer_apply(gainer_state_t *state, float *channel_buffer, const unsigned i
     state->gain = gain;
 }
 
-void gainer_tick(gainer_state_t *state, const int ticks, const int ticks_per_event, const unsigned long frames_until_next_tick)
+void gainer_tick(gainer_state_t *state, const int ticks, const unsigned long tick_duration_frames)
 {
-    (void) ticks_per_event;
-    (void) frames_until_next_tick;
     const int volume_start = modulate_volume(state);
     if (ticks == 0 && state->slide_fine)
         apply_volume_slide(state);
@@ -67,7 +65,7 @@ void gainer_tick(gainer_state_t *state, const int ticks, const int ticks_per_eve
         apply_volume_slide(state);
     if (ticks != 0 || !state->tremolo.enabled)
         apply_tremolo(state);
-    calculate_gain_for_tick(state, volume_start, frames_until_next_tick);
+    calculate_gain_for_tick(state, volume_start, tick_duration_frames);
 }
 
 void gainer_set_volume(gainer_state_t *state, const int volume)
@@ -102,6 +100,23 @@ void gainer_tremolo_on(gainer_state_t *state, const int rate, const int depth, c
 void gainer_tremolo_off(gainer_state_t *state)
 {
     state->tremolo.enabled = false;
+}
+
+/*
+ * This function is called only when a note-on event is triggered by the user manually. In this situation, it is
+ * possible that playback may be paused, in which case the player will not be calling gainer_tick. This means that
+ * calculate_gain_for_tick will not be called either, so we must set the gain here instead. We also disable the
+ * modulations because they should not be applied to a note-on that was triggered manually.
+ */
+void gainer_midi_note_on(gainer_state_t *state, const int volume)
+{
+    gainer_set_volume(state, volume);
+    gainer_volume_slide_off(state);
+    gainer_tremolo_off(state);
+    state->modulation = 0;
+    const float *curve = get_curve(state);
+    state->gain = curve[volume];
+    state->frame_gain_delta = 0.0;
 }
 
 void gainer_set_volume_mapping(gainer_state_t *state, const volume_mapping_type_t volume_mapping_type)
@@ -151,8 +166,19 @@ static void apply_tremolo(gainer_state_t *state)
     state->tremolo.phase = (state->tremolo.phase + rate) % PT_LFO_WAVELENGTH;
 }
 
+/*
+ * Traditional trackers apply volume slides and tremolo once at the beginning of each tick. That causes a discontinuity
+ * in the audio signal, which is normally aurally innocuous, but it produces audible zipper noise on a spectrally pure
+ * sound at higher slide rates. (This is precisely the situation you will have if you are, for example, trying to
+ * synthesize a kick drum sound by applying pitch and volume slides to a looped sine wave). To avoid this, we need to
+ * modulate the volume much more smoothly. We therefore calculate the required gain at the beginning and the end of
+ * the tick, then we calculate the amount (frame_gain_delta) to adjust the gain by each sample frame. The adjustment
+ * is then applied in the gainer_apply function. If tremolo is off and no volume slide is happening, frame_gain_delta
+ * will come out as zero.
+ */
 static void calculate_gain_for_tick(gainer_state_t *state, const int volume_start, const unsigned long frames)
 {
+    assert(frames > 0);
     const float *curve = get_curve(state);
     state->gain = curve[volume_start];
     const int volume_end = modulate_volume(state);

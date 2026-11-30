@@ -38,7 +38,7 @@ static void apply_silence_after_delay(sampler_state_t *, int);
 static void apply_retrigger(sampler_state_t *, int);
 static void apply_clear_repeat(sampler_state_t *, int);
 
-audio_generator_t init_sampler(
+audio_generator_t sampler_init(
     const int note,
     const player_sample_t *sample,
     const player_sample_slice_t slice,

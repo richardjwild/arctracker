@@ -62,7 +62,7 @@ struct sampler_state {
     lfo_effect_t vibrato;
 };
 
-audio_generator_t init_sampler(
+audio_generator_t sampler_init(
     int note,
     const player_sample_t *sample,
     player_sample_slice_t slice,

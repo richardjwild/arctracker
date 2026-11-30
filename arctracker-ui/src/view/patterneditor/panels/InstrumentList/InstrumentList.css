@@ -46,10 +46,14 @@
     width: 14px;
 }
 
-.sampleList button span.instrumentName {
+.sampleList button .unassigned {
+    width: 16px;
+}
+
+.sampleList button pre.instrumentName {
     display: block;
     width: 200px;
-    white-space: nowrap;
+    white-space: pre;
     overflow: hidden;
     text-overflow: ellipsis;
 }

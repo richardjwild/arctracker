@@ -690,7 +690,7 @@ static void tick_audio_dsps(const player_t *player, const int ticks, const int t
         audio_spatialiser_t *spatialiser = &channel->audio_spatialiser;
         audio_generator->tick(&audio_generator->state, ticks, ticks_per_event);
         spatialiser->tick(&spatialiser->state, ticks, ticks_per_event);
-        gainer_tick(&channel->gainer_state, ticks, ticks_per_event, frames_until_next_tick);
+        gainer_tick(&channel->gainer_state, ticks, frames_until_next_tick);
     }
 }
 
@@ -713,7 +713,7 @@ static void note_on(const int note, const player_instrument_t *instrument, const
     const bool is_midi_event = event == NULL;
     if (is_midi_event || event->instrument_no)
     {
-        gainer_set_volume(&track->audio_channel->gainer_state, instrument->default_volume);
+        gainer_midi_note_on(&track->audio_channel->gainer_state, instrument->default_volume);
     }
     track->audio_channel->audio_generator = init_audio_generator(note, track, instrument, slice_index, playback_policy);
     if (!is_midi_event)
@@ -736,7 +736,7 @@ static audio_generator_t init_audio_generator(const int note, player_track_t *tr
     const player_sample_t *sample = &instrument->sample;
     const player_sample_slice_t slice = instrument->sample_slices[slice_index];
     sampler_state_t *sampler_state = get_available_sample_player(track);
-    return init_sampler(note_to_play, sample, slice, playback_policy, sampler_state);
+    return sampler_init(note_to_play, sample, slice, playback_policy, sampler_state);
 }
 
 static sampler_state_t *get_available_sample_player(player_track_t *track)
