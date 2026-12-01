@@ -8,6 +8,7 @@
 
 static bool error_occurred = false;
 static char error_message[MAX_ERROR_MESSAGE_LENGTH];
+static void decode_error_message(int, char *, size_t);
 
 #ifdef _WIN32
 #include <windows.h>
@@ -30,7 +31,7 @@ void windows_error(DWORD error)
         snprintf(error_message, sizeof(error_message), "Unknown error %lu", (unsigned long) error);
         return;
     }
-    snprintf(error_message, sizeof(error_message), L"%ls\n", message);
+    snprintf(error_message, sizeof(error_message), "%ls\n", message);
 }
 
 #endif
@@ -49,7 +50,7 @@ void error_with_detail(const char *error_message_p, const char *detail)
 
 void system_error(const int system_errno)
 {
-    snprintf(error_message, sizeof(error_message), "%s", strerror(system_errno));
+    decode_error_message(system_errno, error_message, sizeof(error_message));
     error_occurred = true;
 }
 
@@ -67,4 +68,13 @@ void clear_error_state(void)
 {
     error_occurred = false;
     error_message[0] = '\0';
+}
+
+static void decode_error_message(const int error_number, char *buffer, const size_t buffer_size)
+{
+#ifdef _WIN32
+    strerror_s(buffer, buffer_size, error_number);
+#else
+    snprintf(buffer, buffer_size, "%s", strerror(error_number));
+#endif
 }

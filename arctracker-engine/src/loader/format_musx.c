@@ -205,7 +205,7 @@ static const uint8_t MUSX_SET_SPEED_CMD = 28;         // S
 static const uint8_t MUSX_SET_VOLUME_CMD = 31;        // V
 
 static const uint32_t CHUNK_HEADER_SIZE = 8;
-static const int PANNING[] = {1, 43, 86, 128, 170, 213, 255};
+static const uint8_t PANNING[] = {1, 43, 86, 128, 170, 213, 255};
 static const instrument_t UNASSIGNED_INSTRUMENT = {
     .assigned = false,
 };
@@ -674,7 +674,7 @@ static void decode_tracker_event(const uint8_t *data_in, event_t *decoded)
     {
         decoded->note = 0;
     }
-    decoded->effects[0] = effect(mask_8_shift_right(raw, 8), mask_8_shift_right(raw, 0));
+    decoded->effects[0] = effect((uint8_t) mask_8_shift_right(raw, 8), (uint8_t) mask_8_shift_right(raw, 0));
     for (int i = 1; i <= 3; i++)
     {
         decoded->effects[i] = effect(0, 0);
@@ -807,7 +807,7 @@ static bool read_samples(module_t *module, const musx_file_t musx_file)
             .assigned = true,
             .sample_index = sample_index,
             .transpose = 0,
-            .default_volume = definition.volume,
+            .default_volume = (uint8_t) definition.volume,
             .repeats = repeats,
             .repeat_offset = (int) definition.repeat_offset,
             .repeat_length = (int) repeat_length,

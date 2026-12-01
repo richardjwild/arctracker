@@ -1,6 +1,19 @@
 #ifdef _WIN32
+#include "console_ui.h"
+#include "arctracker.h"
+#include <stdbool.h>
 
-void;
+void ui_loop(arctracker_t *arctracker_handle, const ui_module_info_t module_info)
+{
+    (void) arctracker_handle;
+    (void) module_info;
+}
+
+bool monitor_export(arctracker_t *arctracker_handle)
+{
+    (void) arctracker_handle;
+    return false;
+}
 
 #else
 

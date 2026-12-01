@@ -83,7 +83,7 @@ async function buildEventEditCommand({
         );
         useStore.getState().patternRevised();
       },
-      undoMessage: messageFn2("setEvent")(location.track.toString(), location.patternIndex.toString()),
+      undoMessage: messageFn2("setEvent")((location.track + 1).toString(), location.patternIndex.toString()),
     };
   } catch (err) {
     throw err;

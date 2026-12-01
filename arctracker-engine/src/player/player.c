@@ -120,20 +120,20 @@ bool player_init(player_t *player, module_t *module, player_event_queue_t *playe
     return true;
 }
 
-player_render_audio_result_t player_render_audio(player_t *player, float *output_buffer, const uint64_t frames_requested, const bool halt_at_sequence_end)
+player_render_audio_result_t player_render_audio(player_t *player, float *output_buffer, const unsigned long frames_requested, const bool halt_at_sequence_end)
 {
     assert(player->initialised);
-    uint64_t frames_unwritten = frames_requested;
+    unsigned long frames_unwritten = frames_requested;
     audio_accumulator_t *audio_accumulator = &player->tick_scheduler.audio_accumulator;
-    uint64_t frames_until_next_tick = player->audio_out.frames_until_next_tick;
-    uint64_t buffer_offset = 0;
+    unsigned long frames_until_next_tick = player->audio_out.frames_until_next_tick;
+    unsigned long buffer_offset = 0;
     //
     // MIDI commands are processed here because we want to service them as quickly as is feasible.
     //
     process_midi_commands(player);
     while (!(halt_at_sequence_end && player->sequence.jumped_back) && frames_unwritten > 0)
     {
-        const uint64_t frames_to_write = frames_unwritten > frames_until_next_tick ? frames_until_next_tick : frames_unwritten;
+        const unsigned long frames_to_write = frames_unwritten > frames_until_next_tick ? frames_until_next_tick : frames_unwritten;
         if (frames_to_write > 0)
         {
             assert(buffer_offset + frames_to_write * 2 <= frames_requested * 2);
@@ -148,7 +148,7 @@ player_render_audio_result_t player_render_audio(player_t *player, float *output
             player_tick(player, frames_until_next_tick);
         }
     }
-    player->audio_out.frames_until_next_tick = frames_until_next_tick;
+    player->audio_out.frames_until_next_tick = (unsigned long) frames_until_next_tick;
     return (player_render_audio_result_t) {
         .song_ended = player->sequence.jumped_back,
         .frames_unfilled = frames_unwritten,
@@ -327,7 +327,7 @@ static void synchronise_playback_policy(player_t *player)
 
 static void synchronise_track_panning(player_t *player, const uint8_t track)
 {
-    const uint8_t panning = player->module->tracks[track].panning;
+    const uint8_t panning = (uint8_t) player->module->tracks[track].panning;
     audio_spatialiser_t *spatialiser = &player->tracks[track].audio_channel->audio_spatialiser;
     spatialiser->set_amount(&spatialiser->state, panning);
 }
@@ -425,7 +425,7 @@ static void process_player_command(player_t *player, const player_command_t comm
             synchronise_playback_policy(player);
             break;
         case INITIAL_BPM_CHANGED:
-            player_set_bpm(player, player->module->initial_bpm);
+            player_set_bpm(player, (uint8_t) player->module->initial_bpm);
             break;
         case INITIAL_PANNING_CHANGED:
             synchronise_track_panning(player, command.data.track_panning.track);
@@ -559,7 +559,7 @@ static void initialise_spatialisers(const player_t *player)
     for (int track = 0; track < player->module->num_tracks; track++)
     {
         audio_channel_t *audio_channel = player->tracks[track].audio_channel;
-        audio_channel->audio_spatialiser = init_panner(&player->tracks[track].panner, player->module->tracks[track].panning);
+        audio_channel->audio_spatialiser = init_panner(&player->tracks[track].panner, (uint8_t) player->module->tracks[track].panning);
     }
 }
 
@@ -690,7 +690,7 @@ static void tick_audio_dsps(const player_t *player, const int ticks, const int t
         audio_spatialiser_t *spatialiser = &channel->audio_spatialiser;
         audio_generator->tick(&audio_generator->state, ticks, ticks_per_event);
         spatialiser->tick(&spatialiser->state, ticks, ticks_per_event);
-        gainer_tick(&channel->gainer_state, ticks, frames_until_next_tick);
+        gainer_tick(&channel->gainer_state, ticks, (unsigned long) frames_until_next_tick);
     }
 }
 

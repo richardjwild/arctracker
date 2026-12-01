@@ -239,7 +239,7 @@ static const uint32_t META_CHUNK_LEN_MAX = MODULE_NAME_LEN + AUTHOR_NAME_LEN + 1
 static const uint32_t TRACK_CHUNK_LEN = TRACK_NAME_LEN + 8;
 static const uint32_t EMPTY_PATTERN_CHUNK_LEN = 8;
 static const uint32_t INSTRUMENT_CHUNK_LEN = 20 + INSTRUMENT_NAME_LEN;
-static const uint32_t MASTER_GAIN_MAX = 65535;
+static const uint16_t MASTER_GAIN_MAX = 65535;
 
 static bool is_arctracker_module(mapped_file_t);
 static bool chunk_is(const char *, const uint8_t *);
@@ -281,7 +281,7 @@ static bool write_sample_chunks(const module_t *, const bool *, FILE *);
 static bool write_sample_chunk(const module_t *, uint32_t, FILE *);
 static bool write_sample_slices_chunks(const module_t *, FILE *);
 static bool write_sample_slices_chunk(const module_t *, uint8_t, uint8_t, FILE *);
-static uint32_t write_gain(float);
+static uint16_t write_gain(float);
 static bool write_fourcc(FILE *, const char *);
 static void copy_string(char *, const char *, int);
 
@@ -975,16 +975,16 @@ static bool write_meta_chunk(const module_t *module, FILE *fp)
     if (!write_u32_le(fp, META_CHUNK_LEN_MAX)) return false;
     if (!write_cc(fp, module_name, sizeof module_name)) return false;
     if (!write_cc(fp, author, sizeof author)) return false;
-    if (!write_u8(fp, module->num_tracks - 1)) return false;
-    if (!write_u16_le(fp, module->sequence_length)) return false;
+    if (!write_u8(fp, (uint8_t) (module->num_tracks - 1))) return false;
+    if (!write_u16_le(fp, (uint16_t) module->sequence_length)) return false;
     if (!write_u16_le(fp, write_gain(module->master_gain))) return false;
-    if (!write_u8(fp, module->initial_ticks_per_event)) return false;
-    if (!write_u8(fp, module->initial_bpm)) return false;
-    if (!write_u8(fp, module->lines_per_beat)) return false;
+    if (!write_u8(fp, (uint8_t) module->initial_ticks_per_event)) return false;
+    if (!write_u8(fp, (uint8_t) module->initial_bpm)) return false;
+    if (!write_u8(fp, (uint8_t) module->lines_per_beat)) return false;
     if (!write_u16_le(fp, module->default_pattern_length)) return false;
     if (!write_u8(fp, module->interpolation_type == INTERPOLATE_LINEAR ? 0 : 1)) return false;
     if (!write_u8(fp, module->volume_mapping_type == VOLUME_ARCHIMEDES ? 0 : 1)) return false;
-    if (!write_u16_le(fp, module->restart_position)) return false;
+    if (!write_u16_le(fp, (uint16_t) module->restart_position)) return false;
     if (!write_u8(fp, module->relative_pitch_bend ? 1 : 0)) return false;
     if (!write_u8(fp, 0)) return false;
     return true;
@@ -1151,8 +1151,8 @@ static uint8_t encode_command(const command_t command)
 
 static bool write_instrument_chunks(const module_t *module, FILE *fp, bool *samples_used)
 {
-    for (uint32_t instrument_index = 0; instrument_index < 256; instrument_index++)
-        if (!write_instrument_chunk(module, instrument_index, fp, samples_used)) return false;
+    for (unsigned int instrument_index = 0; instrument_index < 256; instrument_index++)
+        if (!write_instrument_chunk(module, (uint8_t) instrument_index, fp, samples_used)) return false;
     return true;
 }
 
@@ -1206,7 +1206,7 @@ static bool write_sample_chunk(const module_t *module, const uint32_t sample_ind
 
 static bool write_sample_slices_chunks(const module_t *module, FILE *fp)
 {
-    for (int instrument_index = 0; instrument_index <= 255; instrument_index++)
+    for (unsigned int instrument_index = 0; instrument_index <= 255; instrument_index++)
     {
         const instrument_t instrument = module->instruments[instrument_index];
         if (!instrument.assigned) continue;
@@ -1215,7 +1215,7 @@ static bool write_sample_slices_chunks(const module_t *module, FILE *fp)
             if (instrument.sample_slices[slice_index].length > 0) slices_defined++;
         if (slices_defined == 0)
             continue;
-        if (!write_sample_slices_chunk(module, instrument_index, slices_defined, fp)) return false;
+        if (!write_sample_slices_chunk(module, (uint8_t) instrument_index, slices_defined, fp)) return false;
     }
     return true;
 }
@@ -1238,11 +1238,11 @@ static bool write_sample_slices_chunk(const module_t *module, const uint8_t inst
     return true;
 }
 
-static uint32_t write_gain(const float gain)
+static uint16_t write_gain(const float gain)
 {
     if (gain < 0.0f) return 0;
     if (gain > 1.0f) return MASTER_GAIN_MAX;
-    return (uint32_t) (gain * (float) MASTER_GAIN_MAX);
+    return (uint16_t) (gain * (float) MASTER_GAIN_MAX);
 }
     
 static bool write_fourcc(FILE *fp, const char *ch)

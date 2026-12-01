@@ -87,8 +87,8 @@ void gainer_volume_slide_off(gainer_state_t *state)
 
 void gainer_tremolo_on(gainer_state_t *state, const int rate, const int depth, const pt_waveform_t waveform, const bool retrigger)
 {
-    state->tremolo.rate = rate;
-    state->tremolo.depth = depth;
+    state->tremolo.rate = (uint8_t) rate;
+    state->tremolo.depth = (uint8_t) depth;
     state->tremolo.waveform = waveform;
     if (retrigger && !state->tremolo.enabled)
     {

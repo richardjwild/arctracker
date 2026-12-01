@@ -18,6 +18,7 @@ import { Cursor } from "../../../../editing/cursor.ts";
 import { hexadecimal } from "../../../../rendering/hexadecimal.ts";
 import { KeyHandler } from "../../../../keyboard/keyHandler.ts";
 import { useKeyboardHandler } from "../../../../hooks/useKeyboardHandler.ts";
+import { useDevicePixelRatio } from "../../../../hooks/useDevicePixelRatio.ts";
 
 type PanDrag = {
   track: number;
@@ -52,8 +53,8 @@ function resizeCanvas(
   canvas: HTMLCanvasElement,
   logicalWidth: number,
   logicalHeight: number,
+  dpr: number,
 ) {
-  const dpr = window.devicePixelRatio || 1;
   canvas.width = logicalWidth * dpr;
   canvas.height = logicalHeight * dpr;
   canvas.style.width = `${logicalWidth}px`;
@@ -78,9 +79,10 @@ export default function PatternView() {
   const cursorTrack = useStore((state) => state.editorState.cursorPosition.track);
   const trackPanning = useStore((state) => state.trackPanning);
   const editing = useStore((state) => state.editorState.editMode) === "patternEvents";
+  const dpr = useDevicePixelRatio();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const canvasSizeRef = useRef({ width: 0, height: 0 });
+  const canvasSizeRef = useRef({ width: 0, height: 0, dpr });
   const wheelDeltaRef = useRef(0);
   const panDragTrack = useRef<PanDrag | null>(null);
   const horizontalScroll = useRef<HorizontalScroll>({ firstVisibleTrack: 0, trackOffset: 0 });
@@ -152,17 +154,22 @@ export default function PatternView() {
     canvas: HTMLCanvasElement,
     minWidth: number,
     minHeight: number,
+    dpr: number,
   ) => {
     const current = canvasSizeRef.current;
-    if (current.width >= minWidth && current.height >= minHeight) {
+    if (current.width >= minWidth && current.height >= minHeight && current.dpr === dpr) {
       return;
     }
+
     const nextWidth = Math.max(current.width, minWidth);
     const nextHeight = Math.max(current.height, minHeight);
-    resizeCanvas(canvas, nextWidth, nextHeight);
+
+    resizeCanvas(canvas, nextWidth, nextHeight, dpr);
+
     canvasSizeRef.current = {
       width: nextWidth,
       height: nextHeight,
+      dpr,
     };
   };
 
@@ -330,7 +337,7 @@ export default function PatternView() {
       effectsDisplayed,
     );
     const logicalWidth = Math.max(contentWidth, viewportWidth);
-    ensureCanvasSize(canvas, logicalWidth * 1.5, viewportHeight * 1.5);
+    ensureCanvasSize(canvas, logicalWidth * 1.5, viewportHeight * 1.5, dpr);
     const renderPatternView = getPatternViewRenderer(ctx);
     return animation.registerRenderer(() => renderPatternView());
   }, [
@@ -391,6 +398,7 @@ export default function PatternView() {
     cursorTrack,
     viewportSize.width,
     viewportSize.height,
+    dpr,
   ]);
 
   useEffect(() => {
@@ -411,12 +419,12 @@ export default function PatternView() {
         );
         const width = Math.max(contentWidth, entry.contentRect.width);
         const height = entry.contentRect.height;
-        ensureCanvasSize(canvas, width, height);
+        ensureCanvasSize(canvas, width, height, dpr);
       }
     });
     observer.observe(container);
     return () => observer.disconnect();
-  }, [numTracks, effectsDisplayed]);
+  }, [numTracks, effectsDisplayed, dpr]);
 
   useEffect(() => {
     // Get the current pattern whenever it changes and we are not playing.

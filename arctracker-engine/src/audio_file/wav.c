@@ -95,8 +95,13 @@ bool wav_write_pcm16(const char *filename, const wav_pcm16_t *wav)
 
 static bool write_riff_chunk_descriptor(FILE *fp, const size_t data_size)
 {
+    if (data_size > UINT32_MAX - RIFF_CHUNK_SIZE)
+    {
+        error("RIFF chunk descriptor too large");
+        return false;
+    }
     return write_fourcc(fp, RIFF_CHUNK_ID)
-        && write_u32_le(fp, RIFF_CHUNK_SIZE + data_size)
+        && write_u32_le(fp, (uint32_t) (RIFF_CHUNK_SIZE + data_size))
         && write_fourcc(fp, FORMAT_WAVE);
 }
 
@@ -105,11 +110,11 @@ static bool write_format_subchunk(FILE *fp, const int channels, const int bits_p
     return write_fourcc(fp, FMT_SUBCHUNK)
         && write_u32_le(fp, SUB_CHUNK_1_SIZE)
         && write_u16_le(fp, AUDIO_FORMAT_PCM)
-        && write_u16_le(fp, channels)
+        && write_u16_le(fp, (uint16_t) channels)
         && write_u32_le(fp, sample_rate)
         && write_u32_le(fp, sample_rate * channels * bits_per_sample / 8)
-        && write_u16_le(fp, channels * bits_per_sample / 8)
-        && write_u16_le(fp, bits_per_sample);
+        && write_u16_le(fp, (uint16_t) (channels * bits_per_sample / 8))
+        && write_u16_le(fp, (uint16_t) bits_per_sample);
 }
 
 static bool write_data_subchunk(FILE *fp, const size_t data_size)

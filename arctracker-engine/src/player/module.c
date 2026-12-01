@@ -98,7 +98,7 @@ bool module_init(module_t *module, const int default_pattern_length, const int l
 {
     module->initial_ticks_per_event = 6;
     module->master_gain = 0.25f;
-    module->default_pattern_length = default_pattern_length;
+    module->default_pattern_length = (uint16_t) default_pattern_length;
     module->interpolation_type = INTERPOLATE_LINEAR;
     module->volume_mapping_type = VOLUME_ARCHIMEDES;
     module->relative_pitch_bend = true;
@@ -116,8 +116,8 @@ bool module_init(module_t *module, const int default_pattern_length, const int l
     {
         return false;
     }
-    module_set_lines_per_beat(module, lines_per_beat);
-    module_set_initial_bpm(module, beats_per_minute);
+    module_set_lines_per_beat(module, (uint8_t) lines_per_beat);
+    module_set_initial_bpm(module, (uint8_t) beats_per_minute);
     return true;
 }
 

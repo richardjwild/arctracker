@@ -279,8 +279,8 @@ static void tone_portamento_off(audio_generator_state_t *state)
 static void vibrato_on(audio_generator_state_t *state, const int rate, const int depth, const pt_waveform_t waveform, const bool retrigger)
 {
     sampler_state_t *sampler = state->sampler;
-    sampler->vibrato.rate = rate;
-    sampler->vibrato.depth = depth;
+    sampler->vibrato.rate = (uint8_t) rate;
+    sampler->vibrato.depth = (uint8_t) depth;
     sampler->vibrato.waveform = waveform;
     if (retrigger && !sampler->vibrato.enabled)
     {
@@ -313,10 +313,10 @@ static void arpeggio_on(audio_generator_state_t *state, const int bottom_note, c
     sampler->arpeggio.interval_1 = interval_1;
     sampler->arpeggio.interval_2 = interval_2;
     sampler->arpeggio.speed = speed;
-    uint16_t middle_note = bottom_note + interval_1;
-    uint16_t top_note = bottom_note + interval_2;
-    if (note_out_of_range(middle_note)) middle_note = bottom_note;
-    if (note_out_of_range(top_note)) top_note = bottom_note;
+    uint16_t middle_note = (uint16_t) (bottom_note + interval_1);
+    uint16_t top_note = (uint16_t) (bottom_note + interval_2);
+    if (note_out_of_range(middle_note)) middle_note =(uint16_t) bottom_note;
+    if (note_out_of_range(top_note)) top_note = (uint16_t) bottom_note;
     const double fine_tuning = sampler->fine_tuning;
     sampler->arpeggio.chord[0] = period_for_note(bottom_note, fine_tuning) - sampler->period;
     sampler->arpeggio.chord[1] = period_for_note(middle_note, fine_tuning) - sampler->period;

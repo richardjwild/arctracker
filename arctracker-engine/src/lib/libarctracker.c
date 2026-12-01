@@ -284,8 +284,8 @@ api_result_t arctracker_module_create(arctracker_t *handle, const new_module_par
     module_t *module = module_create(params.num_tracks, 1, 1, 0);
     if (module == NULL || !module_init(module, params.default_pattern_length, params.lines_per_beat, params.beats_per_minute))
         return failure(MODULE_CREATE_FAILED);
-    strncpy(module->name, NEW_MODULE_TITLE, MAX_LEN_TUNE_NAME);
-    strncpy(module->author, params.author, MAX_LEN_AUTHOR);
+    snprintf(module->name, sizeof(module->name), "%s", NEW_MODULE_TITLE);
+    snprintf(module->author, sizeof(module->author), "%s", params.author);
     arctracker_player_shutdown(handle);
     if (handle->module != NULL)
         remove_module(handle);
@@ -643,7 +643,7 @@ static void run_export(void *arg)
     while (arctracker->export_state == RENDERING)
     {
         const player_render_audio_result_t result = player_render_audio(export_subsystem.player, wav_export.audio_buffer, wav_export.audio_buffer_size, true);
-        const unsigned long frames_filled = wav_export.audio_buffer_size - result.frames_unfilled;
+        const unsigned long frames_filled = wav_export.audio_buffer_size - (unsigned long) result.frames_unfilled;
         if (frames_filled > 0)
         {
             if (!export_collect_audio(&wav_export, frames_filled))
@@ -866,7 +866,7 @@ api_result_t arctracker_edit_set_instrument(arctracker_t *handle, const uint8_t 
         slot,
         instrument_update.assigned,
         instrument_update.name,
-        instrument_update.default_volume,
+        (uint8_t) instrument_update.default_volume,
         instrument_update.transpose,
         instrument_update.repeats,
         instrument_update.repeat_start,
@@ -923,7 +923,7 @@ api_result_t arctracker_edit_set_module_meta_data(
         return failure(AUTHOR_TOO_LONG);
     if (default_pattern_length < 1 || default_pattern_length > MAX_PATTERN_LENGTH)
         return failure(INVALID_PATTERN_LENGTH);
-    const edit_result_t result = editor_set_module_title(handle->module, name, author, default_pattern_length);
+    const edit_result_t result = editor_set_module_title(handle->module, name, author, (uint16_t) default_pattern_length);
     if (!result.success)
         return failure(result.error_message);
     bool playback_policy_changed = false;

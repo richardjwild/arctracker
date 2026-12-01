@@ -160,7 +160,7 @@
 #define DSKT_NOTE_DELAY_CMD 0x1d
 #define DSKT_PATTERN_DELAY_CMD 0x1e
 
-static const int PANNING[] = {1, 43, 86, 128, 170, 213, 255};
+static const uint8_t PANNING[] = {1, 43, 86, 128, 170, 213, 255};
 
 static const instrument_t UNASSIGNED_INSTRUMENT = {
     .assigned = false,
@@ -538,7 +538,7 @@ static bool read_patterns(module_t *module, const format_map_t format_map)
             return false;
         }
         const pattern_read_context_t read_pattern_info = {
-            .pattern_no = pattern_no,
+            .pattern_no = (uint8_t) pattern_no,
             .file_start = format_map.file_start,
             .pattern_data_offset = pattern_data_offset,
             .pattern_length = pattern_length,
@@ -654,11 +654,11 @@ static effect_t effect(const uint8_t code, const uint8_t data)
     {
         // DSKT volume slide command data is a signed integer: negative values slide the volume down.
         const int amount = (256 - data) * 2;
-        effect_data = amount > UINT8_MAX ? UINT8_MAX : amount;
+        effect_data = amount > UINT8_MAX ? UINT8_MAX : (uint8_t) amount;
     }
     if (command == PORTAMENTO_DOWN_FINE)
     {
-        effect_data = 256 - data;
+        effect_data = (uint8_t) (256 - (int) data);
     }
     if (command == SET_STEREO)
     {
@@ -673,7 +673,7 @@ static effect_t effect(const uint8_t code, const uint8_t data)
 
 static bool decode_effect_1(const uint32_t event, instrument_t *instrument, const sample_t *samples, effect_t *decoded_effect)
 {
-    *decoded_effect = effect(mask_5_shift_right(event, 12), mask_8_shift_right(event, 24));
+    *decoded_effect = effect((uint8_t) mask_5_shift_right(event, 12), (uint8_t) mask_8_shift_right(event, 24));
     if (decoded_effect->command == USE_SAMPLE_SLICE)
     {
         const uint32_t required_offset = decoded_effect->data * 256;
@@ -699,8 +699,8 @@ static bool decode_effect_4(const pattern_read_context_t context, instrument_t *
     {
         const int code_offset = 12 + slot * 5;
         const int data_offset = slot * 8;
-        const uint8_t code = mask_5_shift_right(word_1, code_offset);
-        const uint8_t data = mask_8_shift_right(word_2, data_offset);
+        const uint8_t code = (uint8_t) mask_5_shift_right(word_1, code_offset);
+        const uint8_t data = (uint8_t) mask_8_shift_right(word_2, data_offset);
         effect_t decoded_effect = effect(code, data);
         if (decoded_effect.command != USE_SAMPLE_SLICE)
         {
@@ -724,8 +724,8 @@ static bool decode_effect_4(const pattern_read_context_t context, instrument_t *
             // the length of the sample I was testing with. My hypothesis is that DTT subtracts 1 from the command code
             // before shifting it. (More testing with larger samples is required to prove this beyond doubt).
             const int next_slot = slot + 1;
-            most_significant_bits = mask_5_shift_right(word_1, 12 + next_slot * 5) - 1;
-            least_significant_bits = mask_8_shift_right(word_2, next_slot * 8);
+            most_significant_bits = (uint8_t) mask_5_shift_right(word_1, 12 + next_slot * 5) - 1;
+            least_significant_bits = (uint8_t) mask_8_shift_right(word_2, next_slot * 8);
         }
         const uint32_t required_offset = least_significant_bits | (uint32_t) data << 8 | (uint32_t) most_significant_bits << 16;
         if (!find_or_create_sample_slice(required_offset, instrument, samples, &decoded_effect.data))
@@ -770,7 +770,7 @@ static bool find_or_create_sample_slice(const uint32_t required_offset, instrume
         const sample_slice_t *slice = &instrument->sample_slices[candidate];
         if (slice->length > 0 && slice->offset == required_offset)
         {
-            *slice_index = candidate;
+            *slice_index = (uint8_t) candidate;
             return true;
         }
     }
@@ -784,7 +784,7 @@ static bool find_or_create_sample_slice(const uint32_t required_offset, instrume
         {
             slice->offset = required_offset;
             slice->length = sample_length - required_offset;
-            *slice_index = candidate;
+            *slice_index = (uint8_t) candidate;
             return true;
         }
     }

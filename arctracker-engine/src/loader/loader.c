@@ -1,19 +1,17 @@
 #include <stdio.h>
 #include <errno.h>
-#include <sys/stat.h>
 #include "loader.h"
 #include "files.h"
 #include "format_arctm.h"
 #include "format_dskt.h"
 #include "format_mod.h"
-#include "format_tracker.h"
 #include "format_musx.h"
 #include "messages.h"
 #include "audio_file/wav.h"
 #include "io/error.h"
 #include "memory/heap.h"
 
-#define NUM_FORMATS 5
+#define NUM_FORMATS 4
 
 static const load_module_result_t FAILED_TO_READ_MODULE_FILE = {
     .file_read = false,
@@ -166,9 +164,8 @@ static format_t *known_formats(void)
     static format_t formats[NUM_FORMATS];
     formats[0] = format_arctm();
     formats[1] = format_musx();
-    formats[2] = tracker_format();
-    formats[3] = format_dskt();
-    formats[4] = format_mod();
+    formats[2] = format_dskt();
+    formats[3] = format_mod();
     return formats;
 }
 

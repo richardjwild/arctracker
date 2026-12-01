@@ -15,7 +15,7 @@ typedef struct {
     stereo_frame_t *stereo_channel_buffer;
     atomic_uint peak_l;
     atomic_uint peak_r;
-    unsigned int frames_until_next_tick;
+    unsigned long frames_until_next_tick;
 } audio_out_t;
 
 typedef struct {

@@ -78,7 +78,7 @@ static void tick(audio_spatialiser_state_t *state, const int tick, const int tic
     {
         const int new_panning = panner->panning + 42 * panner->slide.amount;
         if (new_panning >= 1 && new_panning <= 255)
-            set_amount(state, new_panning);
+            set_amount(state, (uint8_t) new_panning);
         else
             panner->slide.amount *= -1;
     }

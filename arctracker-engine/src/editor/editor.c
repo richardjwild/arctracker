@@ -107,7 +107,7 @@ edit_result_t editor_update_instrument(
 void editor_update_sample(const module_t *module, const int sample_index, const int base_note, const int fine_tuning)
 {
     sample_t *sample = &module->samples[sample_index];
-    sample->base_note = base_note;
+    sample->base_note = (uint8_t) base_note;
     sample->finetune = (int8_t) fine_tuning;
 }
 
