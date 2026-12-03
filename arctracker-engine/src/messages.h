@@ -84,6 +84,7 @@
 #define CANNOT_ASSIGN_SAMPLE_SLICE "Cannot assign sample slice to DSKT 6 effect"
 #define UNSUPPORTED_MODULE_FILE_VERSION "File format is a later version than that supported by this program"
 #define MODULE_METADATA_MISSING "File corrupt: module metadata not found"
+#define INVALID_FORMAT_CHUNK_LENGTH "File corrupt: invalid format chunk length"
 #define MODULE_METADATA_TRUNCATED "File corrupt: module metadata truncated"
 #define CHUNK_HEADER_EXTENDS_BEYOND_EOF "File corrupt: chunk header extends beyond EOF"
 #define CHUNK_EXTENDS_BEYOND_EOF "File corrupt: reported chunk size extends beyond EOF"

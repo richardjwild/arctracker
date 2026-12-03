@@ -89,7 +89,7 @@ export const patternLayout = {
     const spaceEachSide = availableHeight / 2;
     const linesEachSide = Math.ceil(spaceEachSide / layout.rowHeight);
     const linesToShow = 1 + linesEachSide * 2;
-    const lineOffset = (availableHeight - linesEachSide * 2 * layout.rowHeight) / 2;
+    const lineOffset = Math.round((availableHeight - linesEachSide * 2 * layout.rowHeight) / 2);
     //
     // Calculate tracks to show, with the constraint that the cursor must always be visible.
     //

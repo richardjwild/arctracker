@@ -318,8 +318,18 @@ static module_t *read_arctracker_module(const mapped_file_t mapped_file)
         error(MODULE_METADATA_MISSING);
         return NULL;
     }
+    if (read_u32_le(mapped_file.addr + 4) != FORMAT_CHUNK_LEN)
+    {
+        error(INVALID_FORMAT_CHUNK_LENGTH);
+        return NULL;
+    }
     const size_t file_end = (size_t) mapped_file.addr + mapped_file.size;
     uint8_t *chunk_addr = next_chunk_address(mapped_file.addr);
+    if ((size_t) chunk_addr > file_end - CHUNK_HEADER_SIZE)
+    {
+        error(MODULE_METADATA_MISSING);
+        return NULL;
+    }
     if (!chunk_is(META_CHUNK_ID, chunk_addr))
     {
         error(MODULE_METADATA_MISSING);
@@ -730,7 +740,7 @@ static bool read_sample_chunk(const uint8_t *data, const size_t data_size, modul
     }
     const uint32_t loaded_index = read_u32_le(data);
     const uint32_t sample_length = read_u32_le(data + 4);
-    if (sample_length > UINT32_MAX - 2 || data_size != 14 + (size_t) sample_length * sizeof(float))
+    if ((data_size - 14) % 4 != 0 || sample_length != (data_size - 14) / 4)
     {
         error(MODFILE_INVALID_SAMPLE_DATA_LENGTH);
         return false;
@@ -923,7 +933,7 @@ static bool validate_module(module_t *module, const bool *tracks_loaded, const l
                 error(INVALID_REPEAT_LENGTH);
                 return false;
             }
-            if (instrument->repeat_offset + instrument->repeat_length - 1 >= sample.sample_length)
+            if (instrument->repeat_length > sample.sample_length - instrument->repeat_offset)
             {
                 error(INVALID_REPEAT_END);
                 return false;

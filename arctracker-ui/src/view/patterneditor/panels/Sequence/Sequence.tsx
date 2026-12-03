@@ -87,7 +87,7 @@ export default function Sequence() {
         height="24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.5"
       >
         <path d="M6 8v-2h12v12h-12v-2" />
         <path d="M6 9v6M3 12h6" />
@@ -104,7 +104,7 @@ export default function Sequence() {
         height="24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.5"
       >
         <path d="M18 8v-2h-12v12h12v-2" />
         <path d="M18 9v6M15 12h6" />
@@ -121,7 +121,7 @@ export default function Sequence() {
         height="24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.5"
       >
         <path d="M18 12v-6h-12v12h12v-6" />
         <path d="M9 9 L15 15 M15 9 L9 15" />

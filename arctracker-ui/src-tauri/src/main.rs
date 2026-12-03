@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use arctracker_ui_lib::arctracker::{default_module_params, initialise};
 use arctracker_ui_lib::state::PendingOpenRequest;
 use arctracker_ui_lib::AppState;

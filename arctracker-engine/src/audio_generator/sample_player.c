@@ -81,7 +81,7 @@ audio_generator_t sampler_init(
     if (slice.length > 0 && slice.offset < (uint32_t) sample->sample_length)
     {
         sampler_state->phase_accumulator = (float) slice.offset;
-        if (slice.offset + slice.length < (uint32_t) sample->sample_length)
+        if (slice.offset < (uint32_t) sample->sample_length - slice.length)
             sampler_state->sample_end = (int) (slice.offset + slice.length);
     }
     const audio_generator_state_t generator_state = {
