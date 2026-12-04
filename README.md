@@ -1,7 +1,7 @@
 # How Arctracker is constructed
 Arctracker comprises three distinct parts:
 1. The engine. This implements module playback, maintains the module state, and handles I/O such as audio output and filesystem access. It is implemented in C and its code resides in `arctracker-engine`. The build system is managed by Meson and it builds a static library called `libarctracker`.
-1. The UI. This is implemented in Typescript and uses [React](https://react.dev/) as the view tech. Its code resides in `arctracker-ui`. It is built into a desktop application by [Tauri](https://v2.tauri.app/).
+1. The UI. This is implemented in Typescript and uses [React](https://react.dev/) as the view tech. Its code resides in `arctracker-ui`. It is built into a desktop application by [Tauri](https://v2.tauri.app/). Tauri is similar to Electron; the main difference is that Tauri uses the system's built-in webview and a Rust backend, while Electron bundles Chromium and Node.js with every app.
 1. The interface layer that bridges the gap between the engine and the UI. It is implemented in Rust. It is used by Tauri to provide an API for the UI and it calls the engine library by means of FFI. Its code resides in `arctracker-ui/src-tauri`. 
 
 # How to build Arctracker for development
