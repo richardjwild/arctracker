@@ -1,0 +1,154 @@
+@font-face {
+    font-family: "Lato";
+    src: url('../fonts/Lato-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Lato";
+    src: url('../fonts/Lato-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Spline Sans Mono";
+    src: url('../fonts/SplineSansMono-VariableFont_wght.woff2') format('woff2');
+    font-weight: 300 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    color: var(--colour-text);
+    background: var(--colour-bg);
+    overscroll-behavior: none;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+header {
+    margin-top: var(--top-spacing);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+}
+
+header .links {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+}
+
+header .links .link {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+    padding: 10px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+header .links .download {
+    color: var(--colour-bg);
+    background-color: var(--colour-note-text);
+    border: var(--colour-note-text) solid 1px;
+}
+
+header .links .github {
+    color: var(--colour-text);
+    background-color: var(--colour-bg);
+    border: solid 1px var(--colour-download-link-border);
+}
+
+.banner {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+}
+
+.banner__logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 15px;
+}
+
+.banner__text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    color: var(--colour-title-text);
+}
+
+.banner__title {
+    flex: auto;
+    font-family: var(--font-mono);
+    font-size: 50px;
+    margin-block-start: 0;
+    margin-block-end: 0;
+}
+
+.banner__description {
+    flex: auto;
+    font-size: 14px;
+    margin-block-start: 0;
+    margin-block-end: 0;
+}
+
+main {
+    margin-top: 40px;
+    margin-bottom: 50px;
+    padding-bottom: 20px;
+    border-top: solid 2px var(--colour-note-text);
+    border-bottom: solid 1px #444444;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 800px;
+    align-items: start;
+}
+
+main h1 {
+    font-family: var(--font-heading);
+    color: var(--colour-note-text);
+    font-size: 20px;
+    margin: 10px 0 0 0;
+}
+
+main p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+main img {
+    width: 800px;
+    margin: 10px 0 0 0;
+}
+
+footer {
+    margin-bottom: 20px;
+}
+
+footer a {
+    color: var(--colour-text);
+    text-decoration: none;
+}

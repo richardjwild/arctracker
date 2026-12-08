@@ -4,15 +4,34 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page.title | default: site.title }}</title>
-    <link rel="stylesheet"
-          href="{{ '/assets/css/style.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/theme.css' | relative_url }}">
+    <link rel="stylesheet" href="{{ '/assets/css/arctracker.css' | relative_url }}">
+    <link rel="icon" href="{{ '/assets/images/logo.svg' | relative_url }}" type="image/svg+xml">
 </head>
 <body>
-    <header class="banner">
-        <img src="{{ '/assets/images/logo.svg' | relative_url }}"
-             alt="Arctracker logo">
-        <h1>{{ site.title }}</h1>
-        <p>{{ site.description }}</p>
+    <header>
+        <div class="banner">
+            <img class="banner__logo" src="{{ '/assets/images/logo.svg' | relative_url }}" alt="Arctracker logo">
+            <div class="banner__text">
+                <h1 class="banner__title">{{ site.title }}</h1>
+                <p class="banner__description">{{ site.description }}</p>
+            </div>
+        </div>
+        <div class="links">
+            <a class="link download" href="{{ site.data.links.download.url }}">
+                <img height="19.5" src="{{ '/assets/images/download-file-icon.svg' | relative_url }}" alt="Download file icon" />
+                <span>{{ site.data.links.download.text }}</span>
+            </a>
+            <a class="link github" href="{{ site.data.links.source.url }}" target="_blank">
+                <img height="19.5" src="{{ '/assets/images/GitHub_Invertocat_Black.svg' | relative_url }}" alt="GitHub logo" />
+                <span>{{ site.data.links.source.text }}</span>
+            </a>
+        </div>
+        <div class="platforms">
+            <span class="platforms__item">Windows</span> ·
+            <span class="platforms__item">macOS</span> ·
+            <span class="platforms__item">Linux</span>
+        </div>
     </header>
 
     <main>
@@ -20,9 +39,9 @@
     </main>
 
     <footer>
-        <a href="{{ site.github.repository_url }}">
-            View on GitHub
-        </a>
+        <a href="#">Arctracker</a> ·
+        <a href="{{ site.data.links.source.url }}">View on GitHub</a> ·
+        <a href="{{ site.data.links.releases.url }}">Releases</a>
     </footer>
 </body>
 </html>

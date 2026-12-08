@@ -1,0 +1,11 @@
+download:
+  url: https://github.com/richardjwild/arctracker/releases/latest
+  text: Download Arctracker
+
+releases:
+  url: https://github.com/richardjwild/arctracker/releases
+  text: Releases
+
+source:
+  url: https://github.com/richardjwild/arctracker
+  text: View Source

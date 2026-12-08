@@ -1,0 +1,12 @@
+:root {
+    --colour-bg: #1c1c1c;
+    --colour-text: #bbbbbb;
+    --colour-title-text: #aa7700;
+    --colour-note-text: #00aa90;
+    --colour-download-link-border: #999999;
+    --colour-bottom-divider: #ffffff;
+    --font-heading: "Spline Sans Mono", monospace;
+    --font-body: "Lato", sans-serif;
+    --font-mono: "Spline Sans Mono", monospace;
+    --top-spacing: 50px;
+}
