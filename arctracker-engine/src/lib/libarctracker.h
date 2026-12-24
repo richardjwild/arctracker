@@ -26,16 +26,19 @@ typedef struct {
     int default_pattern_length;
     int lines_per_beat;
     int beats_per_minute;
-    char *author;
+    const char *author;
 } new_module_params_t;
 
-static const int FORMAT_ARCTRACKER = 0;
+typedef enum {
+    MODULE_FORMAT_ARCTM = 0,
+    MODULE_FORMAT_MUSX = 1,
+    MODULE_FORMAT_DSKT = 2,
+    MODULE_FORMAT_MOD = 3,
+} module_format_t;
 
-arctracker_init_result_t arctracker_init(void);
+api_result_t arctracker_init(arctracker_init_result_t *handles);
 
-arctracker_t *arctracker_create(void);
-
-int arctracker_get_available_output_count(arctracker_t *handle);
+api_result_t arctracker_get_available_output_count(arctracker_t *handle, int *available_output_count);
 
 api_result_t arctracker_get_available_outputs(arctracker_t *handle, ui_audio_device_info_t *output_devices, int requested_outputs);
 
@@ -43,23 +46,23 @@ api_result_t arctracker_use_output(arctracker_t *handle, int device_index, const
 
 api_result_t arctracker_use_default_output(arctracker_t *handle, uint32_t sample_rate);
 
-int arctracker_get_available_midi_count(midi_subsystem_t *handle);
+api_result_t arctracker_get_available_midi_count(midi_subsystem_t *handle, int *available_midi_count);
 
 api_result_t arctracker_get_available_midi_devices(midi_subsystem_t *handle, ui_midi_device_info_t *devices_out, int requested_count);
 
 api_result_t arctracker_use_midi_device(midi_subsystem_t *handle, const char *name);
 
-void arctracker_midi_set_playback_channel(midi_subsystem_t *handle, int channel);
+api_result_t arctracker_midi_set_playback_channel(midi_subsystem_t *handle, int channel);
 
-void arctracker_midi_set_playback_instrument(midi_subsystem_t *handle, uint8_t instrument);
+api_result_t arctracker_midi_set_playback_instrument(midi_subsystem_t *handle, uint8_t instrument);
 
-void arctracker_midi_keyboard_note_on(const midi_subsystem_t *handle, int note);
+api_result_t arctracker_midi_keyboard_note_on(const midi_subsystem_t *handle, int note);
 
 api_result_t arctracker_get_current_module(arctracker_t *handle, ui_module_info_t *module_info);
 
-api_result_t arctracker_module_load(arctracker_t *handle, char *mod_filename, ui_module_info_t *module_info);
+api_result_t arctracker_module_load(arctracker_t *handle, const char *mod_filename, ui_module_info_t *module_info);
 
-api_result_t arctracker_module_save(const arctracker_t *handle, const char *mod_filename, int format);
+api_result_t arctracker_module_save(const arctracker_t *handle, const char *mod_filename, module_format_t format_type);
 
 api_result_t arctracker_get_instrument_info(arctracker_t *handle, uint8_t slot, ui_instrument_info_t *instrument_info);
 
@@ -71,29 +74,29 @@ api_result_t arctracker_player_start(arctracker_t *handle);
 
 api_result_t arctracker_get_playback_state(arctracker_t *handle, ui_playback_state_t *playback_state);
 
-bool arctracker_player_cmd(arctracker_t *handle, player_command_t *command);
+api_result_t arctracker_player_cmd(arctracker_t *handle, const player_command_t *command);
 
-bool arctracker_poll_playback_event(arctracker_t *handle, player_event_t *event);
+api_result_t arctracker_poll_playback_event(arctracker_t *handle, bool *event_found, player_event_t *event);
 
-bool arctracker_poll_export_event(arctracker_t *handle, player_event_t *event);
+api_result_t arctracker_poll_export_event(arctracker_t *handle, bool *event_found, player_event_t *event);
 
-void arctracker_get_transport_state(arctracker_t *handle, ui_transport_state_t *transport_state);
+api_result_t arctracker_get_transport_state(arctracker_t *handle, ui_transport_state_t *transport_state);
 
-void arctracker_get_track_state(arctracker_t *handle, ui_track_state_t *track_state, int track);
+api_result_t arctracker_get_track_state(arctracker_t *handle, int track, ui_track_state_t *track_state);
 
-void arctracker_toggle_mute_state(arctracker_t *handle, int track);
+api_result_t arctracker_toggle_mute_state(arctracker_t *handle, int track);
 
-void arctracker_set_effects_displayed(arctracker_t *handle, int track, int effects_displayed);
+api_result_t arctracker_set_effects_displayed(arctracker_t *handle, int track, int effects_displayed);
 
-void arctracker_get_and_reset_peak_levels(arctracker_t *handle, ui_peak_level_t *peak_levels);
+api_result_t arctracker_get_and_reset_peak_levels(arctracker_t *handle, ui_peak_level_t *peak_levels);
 
-void arctracker_get_export_state(arctracker_t *handle, ui_export_state_t *export_state);
+api_result_t arctracker_get_export_state(arctracker_t *handle, ui_export_state_t *export_state);
 
-void arctracker_get_pattern(arctracker_t *handle, int pattern_no, ui_pattern_event_t *pattern_buffer, int requested_lines, int requested_tracks);
+api_result_t arctracker_get_pattern(arctracker_t *handle, int pattern_no, ui_pattern_event_t *pattern_buffer, int requested_lines, int requested_tracks);
 
-api_result_t arctracker_export_audio(arctracker_t *handle, char *output_filename);
+api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_filename);
 
-api_result_t arctracker_export_sample(arctracker_t *handle, int instrument_no, char *output_filename);
+api_result_t arctracker_export_sample(arctracker_t *handle, int instrument_no, const char *output_filename);
 
 api_result_t arctracker_player_shutdown(arctracker_t *handle);
 
@@ -101,7 +104,7 @@ api_result_t arctracker_export_cleanup(arctracker_t *handle);
 
 api_result_t arctracker_edit_get_event(arctracker_t *handle, int pattern_no, int pattern_index, int track, ui_pattern_event_t *event_buffer);
 
-api_result_t arctracker_edit_set_event(arctracker_t *handle, int pattern_no, int pattern_index, int track, ui_pattern_event_t *event);
+api_result_t arctracker_edit_set_event(arctracker_t *handle, int pattern_no, int pattern_index, int track, const ui_pattern_event_t *event);
 
 api_result_t arctracker_edit_get_sequence(arctracker_t *handle, int *sequence, int expected_sequence_len);
 
@@ -134,6 +137,6 @@ api_result_t arctracker_edit_set_panning(arctracker_t *handle, uint8_t track, ui
 
 api_result_t arctracker_destroy(arctracker_t *handle);
 
-void arctracker_midi_destroy(midi_subsystem_t *midi);
+api_result_t arctracker_midi_destroy(midi_subsystem_t *midi);
 
 #endif //ARCTRACKER_LIBARCTRACKER_H

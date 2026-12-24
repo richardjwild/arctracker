@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { PlayerEvent, PlayerSnapshot, Track } from "../player/player.ts";
 import { Sample } from "../editing/editInstrument.ts";
-import { Module, NewModuleParams } from "../module/module.ts";
+import { FormatType, Module, NewModuleParams } from "../module/module.ts";
 import { Effect, PatternEvent, PatternLine } from "../editing/patternEvents.ts";
 import { ExportState } from "../audioExport/audioExport.ts";
 import { AudioDeviceInfo, PlaybackState } from "../audioDevice/audioDevice.ts";
@@ -116,7 +116,7 @@ export const engine = {
     });
   },
 
-  saveModule: async (fileName: string, format: number) => {
+  saveModule: async (fileName: string, format: FormatType) => {
     return await invoke("save_module", {
       path: fileName,
       format,

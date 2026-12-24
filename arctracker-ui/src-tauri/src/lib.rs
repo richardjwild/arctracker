@@ -14,6 +14,7 @@ pub use crate::state::AppState;
 use crate::state::PendingOpenRequest;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
+use crate::ffi::FormatType;
 
 #[tauri::command]
 fn get_available_outputs(state: State<Arc<AppState>>) -> Result<Vec<AudioDeviceInfo>, String> {
@@ -69,19 +70,21 @@ fn use_midi_device(state: State<Arc<AppState>>, device_name: String) -> Result<(
 }
 
 #[tauri::command]
-fn set_midi_playback_channel(state: State<Arc<AppState>>, channel: i32) {
+fn set_midi_playback_channel(state: State<Arc<AppState>>, channel: i32) -> Result<(), String> {
     let mut midi = state.midi.lock().unwrap();
     if let Some(midi) = midi.as_mut() {
-        midi.set_playback_channel(channel);
+        midi.set_playback_channel(channel).map_err(|e| e)?;
     }
+    Ok(())
 }
 
 #[tauri::command]
-fn set_midi_playback_instrument(state: State<Arc<AppState>>, instrument: u8) {
+fn set_midi_playback_instrument(state: State<Arc<AppState>>, instrument: u8) -> Result<(), String> {
     let mut midi = state.midi.lock().unwrap();
     if let Some(midi) = midi.as_mut() {
-        midi.set_playback_instrument(instrument);
+        midi.set_playback_instrument(instrument).map_err(|e| e)?;
     }
+    Ok(())
 }
 
 #[tauri::command]
@@ -120,7 +123,7 @@ fn create_module_using_defaults(
 }
 
 #[tauri::command]
-fn save_module(path: String, format: i32, state: State<Arc<AppState>>) -> Result<(), String> {
+fn save_module(path: String, format: arctracker::FormatType, state: State<Arc<AppState>>) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
     tracker.save_module(&path, format)?;
     Ok(())
@@ -140,7 +143,7 @@ fn poll_playback_events(state: State<Arc<AppState>>) -> Result<Vec<PlayerEvent>,
         .tracker
         .lock()
         .map_err(|_| "Failed to lock Arctracker state".to_string())?;
-    Ok(tracker.poll_playback_events())
+    tracker.poll_playback_events()
 }
 
 #[tauri::command]
@@ -149,20 +152,20 @@ fn poll_export_events(state: State<Arc<AppState>>) -> Result<Vec<PlayerEvent>, S
         .tracker
         .lock()
         .map_err(|_| "Failed to lock Arctracker state".to_string())?;
-    Ok(tracker.poll_export_events())
+    tracker.poll_export_events()
 }
 
 #[tauri::command]
 fn toggle_play(state: State<Arc<AppState>>) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.toggle_play();
+    tracker.toggle_play().map_err(|e| e)?;
     Ok(())
 }
 
 #[tauri::command]
 fn toggle_loop(state: State<Arc<AppState>>) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.toggle_loop();
+    tracker.toggle_loop().map_err(|e| e)?;
     Ok(())
 }
 
@@ -173,21 +176,21 @@ fn seek(
     new_pattern_pos: i32,
 ) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.seek(new_sequence_pos, new_pattern_pos);
+    tracker.seek(new_sequence_pos, new_pattern_pos).map_err(|e| e)?;
     Ok(())
 }
 
 #[tauri::command]
 fn toggle_track_mute(state: State<Arc<AppState>>, track: i32) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.toggle_track_mute(track);
+    tracker.toggle_track_mute(track).map_err(|e| e)?;
     Ok(())
 }
 
 #[tauri::command]
 fn silence_all_audio(state: State<Arc<AppState>>) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.silence_all_audio();
+    tracker.silence_all_audio().map_err(|e| e)?;
     Ok(())
 }
 
@@ -198,8 +201,7 @@ fn set_effects_displayed(
     effects_displayed: i32,
 ) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.set_effects_displayed(track, effects_displayed);
-    Ok(())
+    tracker.set_effects_displayed(track, effects_displayed)
 }
 
 #[tauri::command]
@@ -207,13 +209,13 @@ fn get_player_snapshot(
     state: State<Arc<AppState>>,
     displayed_pattern_no: Option<u32>,
     num_tracks: i32,
-) -> UiPlayerSnapshot {
+) -> Result<UiPlayerSnapshot, String> {
     let mut tracker = state.tracker.lock().unwrap();
     tracker.get_player_snapshot(displayed_pattern_no, num_tracks)
 }
 
 #[tauri::command]
-fn get_and_reset_peak_levels(state: State<Arc<AppState>>) -> UiPeakLevels {
+fn get_and_reset_peak_levels(state: State<Arc<AppState>>) -> Result<UiPeakLevels, String> {
     let mut tracker = state.tracker.lock().unwrap();
     tracker.get_and_reset_peak_levels()
 }
@@ -224,7 +226,7 @@ fn get_pattern(
     num_lines: i32,
     num_tracks: i32,
     state: State<Arc<AppState>>,
-) -> Vec<PatternLine> {
+) -> Result<Vec<PatternLine>, String> {
     let mut tracker = state.tracker.lock().unwrap();
     tracker.get_pattern(pattern_no, num_lines, num_tracks)
 }
@@ -266,7 +268,7 @@ fn export_sample(
 }
 
 #[tauri::command]
-fn get_export_state(state: State<Arc<AppState>>) -> UiExportState {
+fn get_export_state(state: State<Arc<AppState>>) -> Result<UiExportState, String> {
     let mut tracker = state.tracker.lock().unwrap();
     tracker.get_export_state()
 }
@@ -282,7 +284,7 @@ fn export_cleanup(state: State<Arc<AppState>>) -> Result<(), String> {
 fn keyboard_note_on(state: State<Arc<AppState>>, note: i32) -> Result<(), String> {
     let mut midi = state.midi.lock().unwrap();
     if let Some(midi) = midi.as_mut() {
-        midi.keyboard_note_on(note);
+        midi.keyboard_note_on(note).map_err(|e| e)?;
     }
     Ok(())
 }
@@ -290,7 +292,7 @@ fn keyboard_note_on(state: State<Arc<AppState>>, note: i32) -> Result<(), String
 #[tauri::command]
 fn set_master_gain(state: State<Arc<AppState>>, master_gain: f32) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.set_master_gain(master_gain);
+    tracker.set_master_gain(master_gain).map_err(|e| e)?;
     Ok(())
 }
 

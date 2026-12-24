@@ -1,4 +1,5 @@
 use std::os::raw::{c_char, c_int};
+use crate::ffi;
 
 pub const AUDIO_DEVICE_NAME_LEN: usize = 256;
 pub const HOST_API_NAME_LEN: usize = 256;
@@ -51,6 +52,26 @@ pub struct NewModuleParams {
     pub lines_per_beat: c_int,
     pub beats_per_minute: c_int,
     pub author: *const c_char,
+}
+
+#[derive(Copy, Clone)]
+#[repr(i32)]
+pub enum FormatType {
+    ARCTM = 0,
+    MUSX = 1,
+    DSKT = 2,
+    MOD = 3,
+}
+
+impl From<crate::arctracker::FormatType> for FormatType {
+    fn from(format_type: crate::arctracker::FormatType) -> Self {
+        match format_type {
+            crate::arctracker::FormatType::ARCTM => FormatType::ARCTM,
+            crate::arctracker::FormatType::MUSX => FormatType::MUSX,
+            crate::arctracker::FormatType::DSKT => FormatType::DSKT,
+            crate::arctracker::FormatType::MOD => FormatType::MOD,
+        }
+    }
 }
 
 #[derive(Copy, Clone)]
@@ -299,8 +320,11 @@ pub struct ApiResult {
 
 #[link(name = "arctracker")]
 extern "C" {
-    pub fn arctracker_init() -> ArctrackerInitResult;
-    pub fn arctracker_get_available_output_count(handle: *mut ArctrackerHandle) -> c_int;
+    pub fn arctracker_init(handles: *mut ArctrackerInitResult) -> ApiResult;
+    pub fn arctracker_get_available_output_count(
+        handle: *mut ArctrackerHandle,
+        available_output_count: *mut c_int
+    ) -> ApiResult;
     pub fn arctracker_get_available_outputs(
         handle: *mut ArctrackerHandle,
         output_devices: *mut AudioDeviceInfo,
@@ -321,16 +345,19 @@ extern "C" {
         handle: *mut ArctrackerHandle,
         playback_state: *mut UiPlaybackState,
     ) -> ApiResult;
-    pub fn arctracker_get_available_midi_count(handle: *mut MidiHandle) -> c_int;
+    pub fn arctracker_get_available_midi_count(
+        handle: *mut MidiHandle,
+        available_midi_count: *mut c_int,
+    ) -> ApiResult;
     pub fn arctracker_get_available_midi_devices(
         handle: *mut MidiHandle,
         devices: *mut MidiDeviceInfo,
         requested_count: c_int,
     ) -> ApiResult;
     pub fn arctracker_use_midi_device(handle: *mut MidiHandle, name: *const c_char) -> ApiResult;
-    pub fn arctracker_midi_set_playback_channel(handle: *mut MidiHandle, channel: c_int);
-    pub fn arctracker_midi_set_playback_instrument(handle: *mut MidiHandle, instrument: u8);
-    pub fn arctracker_midi_keyboard_note_on(handle: *mut MidiHandle, note: c_int);
+    pub fn arctracker_midi_set_playback_channel(handle: *mut MidiHandle, channel: c_int) -> ApiResult;
+    pub fn arctracker_midi_set_playback_instrument(handle: *mut MidiHandle, instrument: u8) -> ApiResult;
+    pub fn arctracker_midi_keyboard_note_on(handle: *mut MidiHandle, note: c_int) -> ApiResult;
     pub fn arctracker_get_current_module(
         handle: *mut ArctrackerHandle,
         module_info: *mut UiModuleInfo,
@@ -343,7 +370,7 @@ extern "C" {
     pub fn arctracker_module_save(
         handle: *mut ArctrackerHandle,
         mod_filename: *const c_char,
-        format: c_int,
+        format: FormatType,
     ) -> ApiResult;
     pub fn arctracker_module_create(
         handle: *mut ArctrackerHandle,
@@ -364,41 +391,43 @@ extern "C" {
     pub fn arctracker_player_cmd(
         handle: *mut ArctrackerHandle,
         command: *const PlayerCommand,
-    ) -> bool;
+    ) -> ApiResult;
     pub fn arctracker_poll_playback_event(
         handle: *mut ArctrackerHandle,
+        event_found: *mut bool,
         event: *mut PlayerEvent,
-    ) -> bool;
+    ) -> ApiResult;
     pub fn arctracker_poll_export_event(
         handle: *mut ArctrackerHandle,
+        event_found: *mut bool,
         event: *mut PlayerEvent,
-    ) -> bool;
+    ) -> ApiResult;
     pub fn arctracker_get_transport_state(
         handle: *mut ArctrackerHandle,
         out_state: *mut UiTransportState,
-    );
+    ) -> ApiResult;
     pub fn arctracker_get_track_state(
         handle: *mut ArctrackerHandle,
-        track_state: *mut UiTrackState,
         num_tracks: c_int,
-    );
-    pub fn arctracker_toggle_mute_state(handle: *mut ArctrackerHandle, track: c_int);
+        track_state: *mut UiTrackState,
+    ) -> ApiResult;
+    pub fn arctracker_toggle_mute_state(handle: *mut ArctrackerHandle, track: c_int) -> ApiResult;
     pub fn arctracker_set_effects_displayed(
         handle: *mut ArctrackerHandle,
         track: c_int,
         effects_displayed: c_int,
-    );
+    ) -> ApiResult;
     pub fn arctracker_get_and_reset_peak_levels(
         handle: *mut ArctrackerHandle,
         peak_levels: *mut UiPeakLevels,
-    );
+    ) -> ApiResult;
     pub fn arctracker_get_pattern(
         handle: *mut ArctrackerHandle,
         pattern_no: c_int,
         pattern_buffer: *mut UiPatternEvent,
         requested_lines: c_int,
         requested_tracks: c_int,
-    );
+    ) -> ApiResult;
     pub fn arctracker_export_audio(
         handle: *mut ArctrackerHandle,
         output_filename: *const c_char,
@@ -411,7 +440,7 @@ extern "C" {
     pub fn arctracker_get_export_state(
         handle: *mut ArctrackerHandle,
         export_state: *mut UiExportState,
-    );
+    ) -> ApiResult;
     pub fn arctracker_export_cleanup(handle: *mut ArctrackerHandle) -> ApiResult;
     pub fn arctracker_edit_get_event(
         handle: *mut ArctrackerHandle,
@@ -487,5 +516,5 @@ extern "C" {
     ) -> ApiResult;
     pub fn arctracker_player_shutdown(handle: *mut ArctrackerHandle) -> ApiResult;
     pub fn arctracker_destroy(handle: *mut ArctrackerHandle) -> ApiResult;
-    pub fn arctracker_midi_destroy(handle: *mut MidiHandle);
+    pub fn arctracker_midi_destroy(handle: *mut MidiHandle) -> ApiResult;
 }

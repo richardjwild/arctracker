@@ -1,8 +1,5 @@
 use crate::ffi;
-use crate::ffi::{
-    UiInterpolationType, UiVolumeMappingType, AUDIO_DEVICE_NAME_LEN, HOST_API_NAME_LEN,
-    MIDI_DEVICE_NAME_LEN,
-};
+use crate::ffi::{ArctrackerInitResult, UiInterpolationType, UiVolumeMappingType, AUDIO_DEVICE_NAME_LEN, HOST_API_NAME_LEN, MIDI_DEVICE_NAME_LEN};
 use serde::{Deserialize, Serialize};
 use std::ffi::{c_char, c_int, CStr, CString};
 
@@ -84,6 +81,15 @@ pub fn default_module_params() -> NewModuleParams {
         beats_per_minute: 0,
         author: "".to_string(),
     }
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum FormatType {
+    ARCTM = 0,
+    MUSX = 1,
+    DSKT = 2,
+    MOD = 3,
 }
 
 #[derive(Serialize)]
@@ -378,21 +384,21 @@ pub struct ArctrackerInit {
     pub midi: Option<ArctrackerMidi>,
 }
 
-pub fn initialise() -> Result<ArctrackerInit, ArctrackerError> {
-    let result = unsafe { ffi::arctracker_init() };
-    if result.arctracker_handle.is_null() {
-        return Err(ArctrackerError {
-            message: "Failed to create Arctracker".into(),
-        });
+pub fn initialise() -> Result<ArctrackerInit, String> {
+    let mut handles = std::mem::MaybeUninit::<ArctrackerInitResult>::uninit();
+    let result = unsafe { ffi::arctracker_init(handles.as_mut_ptr()) };
+    if !result.success {
+        return Err(c_string_to_rust(&result.error_message));
     }
+    let handles = unsafe { handles.assume_init() };
     let tracker = Arctracker {
-        handle: result.arctracker_handle,
+        handle: handles.arctracker_handle,
     };
-    let midi = if result.midi_handle.is_null() {
+    let midi = if handles.midi_handle.is_null() {
         None
     } else {
         Some(ArctrackerMidi {
-            handle: result.midi_handle,
+            handle: handles.midi_handle,
         })
     };
     Ok(ArctrackerInit { tracker, midi })
@@ -404,7 +410,17 @@ impl Arctracker {
     }
 
     pub fn get_available_outputs(&mut self) -> Result<Vec<AudioDeviceInfo>, String> {
-        let output_count = unsafe { ffi::arctracker_get_available_output_count(self.handle) };
+        let mut output_count = std::mem::MaybeUninit::<c_int>::uninit();
+        let result = unsafe {
+            ffi::arctracker_get_available_output_count(
+                self.handle,
+                output_count.as_mut_ptr()
+            )
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
+        let output_count = unsafe { output_count.assume_init() };
         if output_count < 0 {
             return Err("Invalid number of available outputs".to_string());
         }
@@ -588,10 +604,10 @@ impl Arctracker {
         })
     }
 
-    pub fn save_module(&mut self, path: &str, format: i32) -> Result<(), String> {
+    pub fn save_module(&mut self, path: &str, format: FormatType) -> Result<(), String> {
         let c_filename = CString::new(path).map_err(|_| "Invalid filename")?;
         let result =
-            unsafe { ffi::arctracker_module_save(self.handle, c_filename.as_ptr(), format) };
+            unsafe { ffi::arctracker_module_save(self.handle, c_filename.as_ptr(), ffi::FormatType::from(format)) };
         if !result.success {
             return Err(c_string_to_rust(&result.error_message));
         }
@@ -603,7 +619,7 @@ impl Arctracker {
         pattern_no: i32,
         num_rows: i32,
         num_tracks: i32,
-    ) -> Vec<PatternLine> {
+    ) -> Result<Vec<PatternLine>, String> {
         let len = (num_rows * num_tracks) as usize;
         let empty_effect = ffi::UiEffect {
             effect_code: [0, 0],
@@ -615,23 +631,26 @@ impl Arctracker {
             effects: [empty_effect; 4],
         };
         let mut ffi_events = vec![empty_event; len];
-        unsafe {
+        let result = unsafe {
             ffi::arctracker_get_pattern(
                 self.handle,
                 pattern_no,
                 ffi_events.as_mut_ptr(),
                 num_rows,
                 num_tracks,
-            );
+            )
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
         }
-        ffi_events
+        Ok(ffi_events
             .chunks(num_tracks as usize)
             .enumerate()
             .map(|(row, line)| PatternLine {
                 row: row as i32,
                 events: line.iter().copied().map(|e| Self::pack_event(e)).collect(),
             })
-            .collect()
+            .collect())
     }
 
     fn pack_event(event: ffi::UiPatternEvent) -> [u32; 3] {
@@ -754,9 +773,14 @@ impl Arctracker {
         &mut self,
         displayed_pattern_no: Option<u32>,
         num_tracks: i32,
-    ) -> UiPlayerSnapshot {
+    ) -> Result<UiPlayerSnapshot, String> {
         let mut transport_state = std::mem::MaybeUninit::<ffi::UiTransportState>::uninit();
-        unsafe { ffi::arctracker_get_transport_state(self.handle, transport_state.as_mut_ptr()) };
+        let result = unsafe {
+            ffi::arctracker_get_transport_state(self.handle, transport_state.as_mut_ptr())
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
         let transport_state = unsafe { transport_state.assume_init() };
         let new_pattern = if displayed_pattern_no == Some(transport_state.pattern_no as u32) {
             None
@@ -765,14 +789,17 @@ impl Arctracker {
                 transport_state.pattern_no,
                 transport_state.pattern_length,
                 num_tracks,
-            ))
+            )?)
         };
         let mut tracks = Vec::new();
         for track in 0..num_tracks {
             let mut track_state = std::mem::MaybeUninit::<ffi::UiTrackState>::uninit();
-            unsafe {
-                ffi::arctracker_get_track_state(self.handle, track_state.as_mut_ptr(), track)
+            let result = unsafe {
+                ffi::arctracker_get_track_state(self.handle, track, track_state.as_mut_ptr())
             };
+            if !result.success {
+                return Err(c_string_to_rust(&result.error_message));
+            }
             let track_state = unsafe { track_state.assume_init() };
             tracks.push(UiTrackState {
                 muted: track_state.muted,
@@ -780,7 +807,7 @@ impl Arctracker {
                 effects_displayed: track_state.effects_displayed,
             })
         }
-        UiPlayerSnapshot {
+        Ok(UiPlayerSnapshot {
             playing: transport_state.playing,
             playback_available: transport_state.playback_available,
             looping: transport_state.looping,
@@ -791,86 +818,99 @@ impl Arctracker {
             pattern_length: transport_state.pattern_length,
             tracks,
             new_pattern,
-        }
+        })
     }
 
-    pub fn get_and_reset_peak_levels(&mut self) -> UiPeakLevels {
+    pub fn get_and_reset_peak_levels(&mut self) -> Result<UiPeakLevels, String> {
         let mut peak_levels = std::mem::MaybeUninit::<ffi::UiPeakLevels>::uninit();
-        unsafe { ffi::arctracker_get_and_reset_peak_levels(self.handle, peak_levels.as_mut_ptr()) };
+        let result = unsafe {
+            ffi::arctracker_get_and_reset_peak_levels(self.handle, peak_levels.as_mut_ptr())
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
         let peak_levels = unsafe { peak_levels.assume_init() };
-        UiPeakLevels {
+        Ok(UiPeakLevels {
             left: peak_levels.left,
             right: peak_levels.right,
-        }
+        })
     }
 
-    pub fn poll_playback_events(&mut self) -> Vec<PlayerEvent> {
+    pub fn poll_playback_events(&mut self) -> Result<Vec<PlayerEvent>, String> {
         let mut events = Vec::new();
-        while let Some(event) = self.poll_playback_event() {
+        while let Some(event) = self.poll_playback_event()? {
             events.push(event);
         }
-        events
+        Ok(events)
     }
 
-    fn poll_playback_event(&mut self) -> Option<PlayerEvent> {
+    fn poll_playback_event(&mut self) -> Result<Option<PlayerEvent>, String> {
+        let mut event_found = std::mem::MaybeUninit::<bool>::uninit();
         let mut event = std::mem::MaybeUninit::<ffi::PlayerEvent>::uninit();
-        let got_event =
-            unsafe { ffi::arctracker_poll_playback_event(self.handle, event.as_mut_ptr()) };
-        if !got_event {
-            return None;
+        let result = unsafe {
+            ffi::arctracker_poll_playback_event(self.handle, event_found.as_mut_ptr(), event.as_mut_ptr())
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
+        let event_found = unsafe { event_found.assume_init() };
+        if !event_found {
+            return Ok(None);
         }
         let event = unsafe { event.assume_init() };
-        Some(event.into())
+        Ok(Some(event.into()))
     }
 
-    pub fn poll_export_events(&mut self) -> Vec<PlayerEvent> {
+    pub fn poll_export_events(&mut self) -> Result<Vec<PlayerEvent>, String> {
         let mut events = Vec::new();
-        while let Some(event) = self.poll_export_event() {
+        while let Some(event) = self.poll_export_event()? {
             events.push(event);
         }
-        events
+        Ok(events)
     }
 
-    fn poll_export_event(&mut self) -> Option<PlayerEvent> {
+    fn poll_export_event(&mut self) -> Result<Option<PlayerEvent>, String> {
+        let mut event_found = std::mem::MaybeUninit::<bool>::uninit();
         let mut event = std::mem::MaybeUninit::<ffi::PlayerEvent>::uninit();
-        let got_event =
-            unsafe { ffi::arctracker_poll_export_event(self.handle, event.as_mut_ptr()) };
-        if !got_event {
-            return None;
+        let result = unsafe {
+            ffi::arctracker_poll_export_event(self.handle, event_found.as_mut_ptr(), event.as_mut_ptr())
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
+        let event_found = unsafe { event_found.assume_init() };
+        if !event_found {
+            return Ok(None);
         }
         let event = unsafe { event.assume_init() };
-        unsafe {
+        Ok(unsafe {
             Some(PlayerEvent::PlayerError {
                 error_message: c_string_to_rust(&event.data.player_error.error_message),
             })
-        }
+        })
     }
 
-    pub fn toggle_play(&mut self) {
+    pub fn toggle_play(&mut self) -> Result<(), String> {
         let command = ffi::PlayerCommand {
             cmd_type: ffi::PlayerCommandType::TogglePlay,
             data: ffi::PlayerCommandData {
                 no_data_command: ffi::NoDataCommand { unused: 0 },
             },
         };
-        unsafe {
-            ffi::arctracker_player_cmd(self.handle, &command);
-        }
+        self.player_command(command)
     }
 
-    pub fn toggle_loop(&mut self) {
+    pub fn toggle_loop(&mut self) -> Result<(), String> {
         let command = ffi::PlayerCommand {
             cmd_type: ffi::PlayerCommandType::ToggleLoop,
             data: ffi::PlayerCommandData {
                 no_data_command: ffi::NoDataCommand { unused: 0 },
             },
         };
-        unsafe {
-            ffi::arctracker_player_cmd(self.handle, &command);
-        }
+        self.player_command(command)
     }
 
-    pub fn seek(&mut self, new_sequence_pos: i32, new_pattern_pos: i32) {
+    pub fn seek(&mut self, new_sequence_pos: i32, new_pattern_pos: i32) -> Result<(), String> {
         let command = ffi::PlayerCommand {
             cmd_type: ffi::PlayerCommandType::Seek,
             data: ffi::PlayerCommandData {
@@ -880,52 +920,63 @@ impl Arctracker {
                 },
             },
         };
-        unsafe {
-            ffi::arctracker_player_cmd(self.handle, &command);
-        }
+        self.player_command(command)
     }
 
-    pub fn set_master_gain(&mut self, master_gain: f32) {
+    pub fn set_master_gain(&mut self, master_gain: f32) -> Result<(), String> {
         let command = ffi::PlayerCommand {
             cmd_type: ffi::PlayerCommandType::SetMasterGain,
             data: ffi::PlayerCommandData {
                 master_gain: ffi::MasterGainCommand { master_gain },
             },
         };
-        unsafe {
-            ffi::arctracker_player_cmd(self.handle, &command);
-        }
+        self.player_command(command)
     }
 
-    pub fn toggle_track_mute(&mut self, track: i32) {
+    pub fn toggle_track_mute(&mut self, track: i32) -> Result<(), String> {
+        let result = unsafe {
+            ffi::arctracker_toggle_mute_state(self.handle, track)
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
         let command = ffi::PlayerCommand {
             cmd_type: ffi::PlayerCommandType::TrackMuteStateChanged,
             data: ffi::PlayerCommandData {
                 track_mute: ffi::TrackMuteCommand { track },
             },
         };
-        unsafe {
-            ffi::arctracker_toggle_mute_state(self.handle, track);
-            ffi::arctracker_player_cmd(self.handle, &command);
-        }
+        self.player_command(command)
     }
 
-    pub fn silence_all_audio(&mut self) {
+    pub fn silence_all_audio(&mut self) -> Result<(), String> {
         let command = ffi::PlayerCommand {
             cmd_type: ffi::PlayerCommandType::SilenceAllAudio,
             data: ffi::PlayerCommandData {
                 no_data_command: ffi::NoDataCommand { unused: 0 },
             },
         };
-        unsafe {
-            ffi::arctracker_player_cmd(self.handle, &command);
-        }
+        self.player_command(command)
     }
 
-    pub fn set_effects_displayed(&mut self, track: i32, effects_displayed: i32) {
-        unsafe {
-            ffi::arctracker_set_effects_displayed(self.handle, track, effects_displayed);
+    fn player_command(&mut self, command: ffi::PlayerCommand) -> Result<(), String> {
+        let result = unsafe {
+            ffi::arctracker_player_cmd(self.handle, &command)
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
         }
+        Ok(())
+    }
+
+    pub fn set_effects_displayed(&mut self, track: i32, effects_displayed: i32) -> Result<(), String> {
+        let result = unsafe {
+            ffi::arctracker_set_effects_displayed(self.handle, track, effects_displayed)
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
+        Ok(())
     }
 
     pub fn export_audio(&mut self, path: &str) -> Result<(), ArctrackerError> {
@@ -954,16 +1005,21 @@ impl Arctracker {
         }
     }
 
-    pub fn get_export_state(&mut self) -> UiExportState {
+    pub fn get_export_state(&mut self) -> Result<UiExportState, String> {
         let mut export_state = std::mem::MaybeUninit::<ffi::UiExportState>::uninit();
-        unsafe { ffi::arctracker_get_export_state(self.handle, export_state.as_mut_ptr()) };
+        let result = unsafe {
+            ffi::arctracker_get_export_state(self.handle, export_state.as_mut_ptr())
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
         let export_state = unsafe { export_state.assume_init() };
-        UiExportState {
+        Ok(UiExportState {
             running: export_state.running,
             percent_complete: export_state.percent_complete,
             failed: export_state.failed,
             error_message: c_string_to_rust(&export_state.error_message),
-        }
+        })
     }
 
     pub fn export_cleanup(&mut self) -> Result<(), ArctrackerError> {
@@ -1278,7 +1334,16 @@ impl ArctrackerMidi {
     }
 
     pub fn get_available_midi_devices(&mut self) -> Result<Vec<MidiDeviceInfo>, String> {
-        let device_count = unsafe { ffi::arctracker_get_available_midi_count(self.handle) };
+        let mut device_count = std::mem::MaybeUninit::<c_int>::uninit();
+        let result = unsafe {
+            ffi::arctracker_get_available_midi_count(
+                self.handle,
+                device_count.as_mut_ptr())
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
+        }
+        let device_count = unsafe { device_count.assume_init() };
         if device_count < 0 {
             return Err("Invalid number of available devices".to_string());
         }
@@ -1311,22 +1376,34 @@ impl ArctrackerMidi {
         Ok(())
     }
 
-    pub fn set_playback_channel(&mut self, channel: i32) {
-        unsafe {
-            ffi::arctracker_midi_set_playback_channel(self.handle, channel as c_int);
+    pub fn set_playback_channel(&mut self, channel: i32) -> Result<(), String> {
+        let result = unsafe {
+            ffi::arctracker_midi_set_playback_channel(self.handle, channel as c_int)
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
         }
+        Ok(())
     }
 
-    pub fn set_playback_instrument(&mut self, instrument: u8) {
-        unsafe {
-            ffi::arctracker_midi_set_playback_instrument(self.handle, instrument);
+    pub fn set_playback_instrument(&mut self, instrument: u8) -> Result<(), String> {
+        let result = unsafe {
+            ffi::arctracker_midi_set_playback_instrument(self.handle, instrument)
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
         }
+        Ok(())
     }
 
-    pub fn keyboard_note_on(&mut self, note: i32) {
-        unsafe {
-            ffi::arctracker_midi_keyboard_note_on(self.handle, note);
+    pub fn keyboard_note_on(&mut self, note: i32) -> Result<(), String>  {
+        let result = unsafe {
+            ffi::arctracker_midi_keyboard_note_on(self.handle, note)
+        };
+        if !result.success {
+            return Err(c_string_to_rust(&result.error_message));
         }
+        Ok(())
     }
 }
 

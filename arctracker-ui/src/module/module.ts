@@ -43,7 +43,7 @@ export type NewModuleParams = {
   author: string;
 };
 
-const FormatArctracker = 0;
+export type FormatType = "ARCTM" | "MUSX" | "DSKT" | "MOD";
 
 async function okToDiscardModule() {
   if (!editor.hasUnsavedChanges()) return true;
@@ -71,7 +71,7 @@ async function loadModule(filePath: string) {
 
 async function saveModule(filePath: string) {
   try {
-    await engine.saveModule(filePath, FormatArctracker);
+    await engine.saveModule(filePath, "ARCTM");
     useStore.getState().setModuleFilename(filePath);
     editor.allChangesSaved();
     userMessages.logMessage({

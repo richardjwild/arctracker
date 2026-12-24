@@ -64,8 +64,18 @@ void ui_loop(arctracker_t *arctracker_handle, ui_module_info_t module_info)
 {
     printf("Press space to start\n");
     ui_transport_state_t ui_state;
-    arctracker_get_transport_state(arctracker_handle, &ui_state);
-    arctracker_get_pattern(arctracker_handle, ui_state.pattern_no, current_pattern, ui_state.pattern_length, module_info.num_tracks);
+    api_result_t result = arctracker_get_transport_state(arctracker_handle, &ui_state);
+    if (!result.success)
+    {
+        fprintf(stderr, "Error getting transport state: %s\n", result.error_message);
+        return;
+    }
+    result = arctracker_get_pattern(arctracker_handle, ui_state.pattern_no, current_pattern, ui_state.pattern_length, module_info.num_tracks);
+    if (!result.success)
+    {
+        fprintf(stderr, "Error getting pattern data: %s\n", result.error_message);
+        return;
+    }
     bool player_healthy = true;
     bool exit_requested = false;
     while (!exit_requested && player_healthy)
@@ -76,7 +86,14 @@ void ui_loop(arctracker_t *arctracker_handle, ui_module_info_t module_info)
         if (state_changed(ui_state))
         {
             if (pattern_changed(ui_state))
-                arctracker_get_pattern(arctracker_handle, ui_state.pattern_no, current_pattern, ui_state.pattern_length, module_info.num_tracks);
+            {
+                result = arctracker_get_pattern(arctracker_handle, ui_state.pattern_no, current_pattern, ui_state.pattern_length, module_info.num_tracks);
+                if (!result.success)
+                {
+                    fprintf(stderr, "Error getting pattern data: %s\n", result.error_message);
+                    return;
+                }
+            }
             if (ui_state.playing)
                 render_ui(ui_state, module_info);
             old_state = ui_state;
@@ -84,7 +101,14 @@ void ui_loop(arctracker_t *arctracker_handle, ui_module_info_t module_info)
         player_healthy = handle_playback_events(arctracker_handle);
         nanosleep(&delay, NULL);
         if (player_healthy)
-            arctracker_get_transport_state(arctracker_handle, &ui_state);
+        {
+            result = arctracker_get_transport_state(arctracker_handle, &ui_state);
+            if (!result.success)
+            {
+                fprintf(stderr, "Error getting transport state: %s\n", result.error_message);
+                return;
+            }
+        }
     }
     printf("Goodbye!\n");
 }
@@ -92,7 +116,12 @@ void ui_loop(arctracker_t *arctracker_handle, ui_module_info_t module_info)
 bool monitor_export(arctracker_t *arctracker_handle)
 {
     ui_export_state_t export_state;
-    arctracker_get_export_state(arctracker_handle, &export_state);
+    api_result_t result = arctracker_get_export_state(arctracker_handle, &export_state);
+    if (!result.success)
+    {
+        fprintf(stderr, "Failed to get export state: %s\n", result.error_message);
+        return false;
+    }
     printf("initial export state: running=%s, failed=%s, pct complete=%d error=%s",
         export_state.running ? "yes" : "no",
         export_state.failed ? "yes" : "no",
@@ -110,7 +139,14 @@ bool monitor_export(arctracker_t *arctracker_handle)
         player_healthy = handle_export_events(arctracker_handle);
         nanosleep(&delay, NULL);
         if (player_healthy)
-            arctracker_get_export_state(arctracker_handle, &export_state);
+        {
+            result = arctracker_get_export_state(arctracker_handle, &export_state);
+            if (!result.success)
+            {
+                fprintf(stderr, "Failed to get export state: %s\n", result.error_message);
+                return false;
+            }
+        }
         else
             printf("player is not healthy\n");
     }
@@ -209,8 +245,19 @@ static void seek(arctracker_t *arctracker_handle, ui_transport_state_t ui_state,
 static bool handle_playback_events(arctracker_t *arctracker_handle)
 {
     player_event_t event;
-    while (arctracker_poll_playback_event(arctracker_handle, &event))
+    for (;;)
     {
+        bool event_found;
+        api_result_t result = arctracker_poll_playback_event(arctracker_handle, &event_found, &event);
+        if (!result.success)
+        {
+            fprintf(stderr, "Error fetching playback events: %s\n", result.error_message);
+            return false;
+        }
+        if (!event_found)
+        {
+            break;
+        }
         if (event.type == PLAYER_ERROR)
         {
             fprintf(stderr, "Player error occurred: %s\n", event.data.player_error.error_message);
@@ -223,8 +270,19 @@ static bool handle_playback_events(arctracker_t *arctracker_handle)
 static bool handle_export_events(arctracker_t *arctracker_handle)
 {
     player_event_t event;
-    while (arctracker_poll_export_event(arctracker_handle, &event))
+    for (;;)
     {
+        bool event_found;
+        const api_result_t result = arctracker_poll_export_event(arctracker_handle, &event_found, &event);
+        if (!result.success)
+        {
+            fprintf(stderr, "Error reading export events: %s\n", result.error_message);
+            return false;
+        }
+        if (!event_found)
+        {
+            break;
+        }
         if (event.type == PLAYER_ERROR)
         {
             fprintf(stderr, "Export error occurred: %s\n", event.data.player_error.error_message);

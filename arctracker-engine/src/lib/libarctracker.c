@@ -12,6 +12,9 @@
 #include "memory/bits.h"
 #include "editor/editor.h"
 #include "loader/format_arctm.h"
+#include "loader/format_dskt.h"
+#include "loader/format_mod.h"
+#include "loader/format_musx.h"
 #include "midi/midi.h"
 #include "player/period.h"
 
@@ -20,27 +23,32 @@ static const api_result_t SUCCESS = {
     .error_message = {0},
 };
 
+static arctracker_t *arctracker_create(void);
 static int portaudio_callback(const void *, void *, unsigned long, const PaStreamCallbackTimeInfo *, PaStreamCallbackFlags, void *);
 static void get_player_transport_state(const playback_audio_subsystem_t *playback, module_t *module, ui_transport_state_t *transport_state);
 static void copy_pattern_line(ui_pattern_event_t *line_buffer, event_t *events, int requested_tracks, int module_tracks);
 static void to_ui_event(ui_pattern_event_t *event_buffer, event_t *event);
-static void to_internal_event(event_t *event_buffer, ui_pattern_event_t *event);
+static void to_internal_event(event_t *event_buffer, const ui_pattern_event_t *event);
 static void run_export(void *arg);
 static void remove_module(arctracker_t *);
 static api_result_t failure(char *);
 
-arctracker_init_result_t arctracker_init(void)
+api_result_t arctracker_init(arctracker_init_result_t *handles)
 {
+    if (handles == NULL)
+        return failure(BAD_BUFFER);
     arctracker_t *arctracker = arctracker_create();
+    if (arctracker == NULL)
+        return failure(ARCTRACKER_INIT_FAILED);
     midi_subsystem_t *midi = midi_initialise(arctracker->midi_queue);
+    // MIDI subsystem failure will be tolerated.
     periods_init(PERIOD_MAX);
-    return (arctracker_init_result_t) {
-        .arctracker_handle = arctracker,
-        .midi_handle = midi,
-    };
+    handles->arctracker_handle = arctracker;
+    handles->midi_handle = midi;
+    return SUCCESS;
 }
 
-arctracker_t *arctracker_create(void)
+static arctracker_t *arctracker_create(void)
 {
     arctracker_t *arctracker = allocate_array(MAIN, 1, sizeof(arctracker_t));
     if (arctracker == NULL)
@@ -68,11 +76,15 @@ arctracker_t *arctracker_create(void)
     return arctracker;
 }
 
-int arctracker_get_available_output_count(arctracker_t *handle)
+api_result_t arctracker_get_available_output_count(arctracker_t *handle, int *available_output_count)
 {
-    if (handle == NULL || !handle->portaudio_initialised)
-        return 0;
-    return get_available_output_count();
+    *available_output_count = 0;
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (!handle->portaudio_initialised)
+        return failure(AUDIO_SYSTEM_NOT_INITIALISED);
+    *available_output_count = get_available_output_count();
+    return SUCCESS;
 }
 
 api_result_t arctracker_get_available_outputs(arctracker_t *handle, ui_audio_device_info_t *output_devices, const int requested_outputs)
@@ -165,13 +177,15 @@ api_result_t arctracker_use_default_output(arctracker_t *handle, const uint32_t 
     return arctracker_use_output(handle, DEFAULT_PORTAUDIO_DEVICE_INDEX, device_name, host_api_name, sample_rate);
 }
 
-int arctracker_get_available_midi_count(midi_subsystem_t *handle)
+api_result_t arctracker_get_available_midi_count(midi_subsystem_t *handle, int *available_midi_count)
 {
+    *available_midi_count = 0;
     if (handle == NULL)
-        return 0;
+        return failure(BAD_MIDI_HANDLE);
     unsigned int count = 0;
     midi_get_device_count(handle, &count);
-    return (int) count;
+    *available_midi_count = (int) count;
+    return SUCCESS;
 }
 
 api_result_t arctracker_get_available_midi_devices(midi_subsystem_t *handle, ui_midi_device_info_t *devices_out, const int requested_count)
@@ -203,22 +217,28 @@ api_result_t arctracker_use_midi_device(midi_subsystem_t *handle, const char *na
     return SUCCESS;
 }
 
-void arctracker_midi_set_playback_channel(midi_subsystem_t *handle, const int channel)
+api_result_t arctracker_midi_set_playback_channel(midi_subsystem_t *handle, const int channel)
 {
-    if (handle != NULL)
-        midi_set_playback_channel(handle, channel);
+    if (handle == NULL)
+        return failure(BAD_MIDI_HANDLE);
+    midi_set_playback_channel(handle, channel);
+    return SUCCESS;
 }
 
-void arctracker_midi_set_playback_instrument(midi_subsystem_t *handle, const uint8_t instrument)
+api_result_t arctracker_midi_set_playback_instrument(midi_subsystem_t *handle, const uint8_t instrument)
 {
-    if (handle != NULL)
-        midi_set_playback_instrument(handle, instrument);
+    if (handle == NULL)
+        return failure(BAD_MIDI_HANDLE);
+    midi_set_playback_instrument(handle, instrument);
+    return SUCCESS;
 }
 
-void arctracker_midi_keyboard_note_on(const midi_subsystem_t *handle, const int note)
+api_result_t arctracker_midi_keyboard_note_on(const midi_subsystem_t *handle, const int note)
 {
-    if (handle != NULL)
-        keyboard_note_on(handle, note);
+    if (handle == NULL)
+        return failure(BAD_MIDI_HANDLE);
+    keyboard_note_on(handle, note);
+    return SUCCESS;
 }
 
 api_result_t arctracker_get_current_module(arctracker_t *handle, ui_module_info_t *module_info)
@@ -231,7 +251,7 @@ api_result_t arctracker_get_current_module(arctracker_t *handle, ui_module_info_
     return SUCCESS;
 }
 
-api_result_t arctracker_module_load(arctracker_t *handle, char *mod_filename, ui_module_info_t *module_info)
+api_result_t arctracker_module_load(arctracker_t *handle, const char *mod_filename, ui_module_info_t *module_info)
 {
     if (handle == NULL)
         return failure(BAD_ARCTRACKER_HANDLE);
@@ -250,7 +270,7 @@ api_result_t arctracker_module_load(arctracker_t *handle, char *mod_filename, ui
     return SUCCESS;
 }
 
-api_result_t arctracker_module_save(const arctracker_t *handle, const char *mod_filename, const int format)
+api_result_t arctracker_module_save(const arctracker_t *handle, const char *mod_filename, const module_format_t format_type)
 {
     if (handle == NULL)
         return failure(BAD_ARCTRACKER_HANDLE);
@@ -258,9 +278,21 @@ api_result_t arctracker_module_save(const arctracker_t *handle, const char *mod_
         return failure(NO_MODULE_LOADED);
     if (mod_filename == NULL || strlen(mod_filename) == 0)
         return failure(BAD_FILENAME);
-    if (format != FORMAT_ARCTRACKER)
+    format_t format;
+    if (format_type == MODULE_FORMAT_ARCTM)
+        format = format_arctm();
+    else if (format_type == MODULE_FORMAT_MUSX)
+        format = format_musx();
+    else if (format_type == MODULE_FORMAT_DSKT)
+        format = format_dskt();
+    else if (format_type == MODULE_FORMAT_MOD)
+        format = format_mod();
+    else
+    {
+        // This would imply a bug in Arctracker rather than an error on the part of the API client.
         return failure(BAD_FORMAT);
-    if (!save_module(handle->module, mod_filename, format_arctm()))
+    }
+    if (!save_module(handle->module, mod_filename, format))
         return failure(MODULE_SAVE_FAILED);
     return SUCCESS;
 }
@@ -384,34 +416,41 @@ api_result_t arctracker_get_playback_state(arctracker_t *handle, ui_playback_sta
     return SUCCESS;
 }
 
-bool arctracker_player_cmd(arctracker_t *handle, player_command_t *command)
-{
-    if (handle == NULL || handle->playback.player == NULL) return false;
-    return player_queue_command(handle->playback.player, *command);
-}
-
-bool arctracker_poll_playback_event(arctracker_t *handle, player_event_t *event)
-{
-    if (handle == NULL) return false;
-    return event_queue_read(handle->playback.event_queue, event);
-}
-
-bool arctracker_poll_export_event(arctracker_t *handle, player_event_t *event)
-{
-    if (handle == NULL) return false;
-    if (!event_queue_read(handle->export.event_queue, event))
-        return false;
-    return event->type == PLAYER_ERROR;
-}
-
-void arctracker_get_transport_state(arctracker_t *handle, ui_transport_state_t *transport_state)
+api_result_t arctracker_player_cmd(arctracker_t *handle, const player_command_t *command)
 {
     if (handle == NULL)
-        return;
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (handle->playback.player == NULL)
+        return failure(PLAYER_NOT_INITIALISED);
+    if (!player_queue_command(handle->playback.player, *command))
+        return failure(QUEUE_FULL);
+    return SUCCESS;
+}
+
+api_result_t arctracker_poll_playback_event(arctracker_t *handle, bool *event_found, player_event_t *event)
+{
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    *event_found = event_queue_read(handle->playback.event_queue, event);
+    return SUCCESS;
+}
+
+api_result_t arctracker_poll_export_event(arctracker_t *handle, bool *event_found, player_event_t *event)
+{
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    *event_found = event_queue_read(handle->export.event_queue, event);
+    return SUCCESS;
+}
+
+api_result_t arctracker_get_transport_state(arctracker_t *handle, ui_transport_state_t *transport_state)
+{
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
     if (handle->playback.player)
     {
         get_player_transport_state(&handle->playback, handle->module, transport_state);
-        return;
+        return SUCCESS;
     }
     const int pattern_no = handle->module->sequence[0];
     transport_state->playing = false;
@@ -422,62 +461,75 @@ void arctracker_get_transport_state(arctracker_t *handle, ui_transport_state_t *
     transport_state->pattern_no = pattern_no;
     transport_state->pattern_length = handle->module->patterns[pattern_no].num_lines;
     transport_state->current_bpm = 0;
+    return SUCCESS;
 }
 
-void arctracker_get_track_state(arctracker_t *handle, ui_track_state_t *track_state, const int track)
+api_result_t arctracker_get_track_state(arctracker_t *handle, const int track, ui_track_state_t *track_state)
 {
-    if (handle == NULL || handle->module == NULL)
-        return;
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (handle->module == NULL)
+        return failure(NO_MODULE_LOADED);
     if (track < 0 || track >= handle->module->num_tracks)
-        return;
+        return failure(INVALID_TRACK_NUMBER);
     track_state->effects_displayed = handle->module->tracks[track].effects_displayed;
     track_state->muted = handle->module->tracks[track].muted;
     if (handle->playback.player)
         track_state->panning = audio_channel_get_stereo(handle->playback.player->tracks[track].audio_channel);
     else
         track_state->panning = handle->module->tracks[track].panning;
+    return SUCCESS;
 }
 
-void arctracker_toggle_mute_state(arctracker_t *handle, const int track)
+api_result_t arctracker_toggle_mute_state(arctracker_t *handle, const int track)
 {
-    if (handle == NULL || handle->module == NULL)
-        return;
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (handle->module == NULL)
+        return failure(NO_MODULE_LOADED);
     if (track < 0 || track >= handle->module->num_tracks)
-        return;
+        return failure(INVALID_TRACK_NUMBER);
     module_toggle_mute_state(handle->module, track);
+    return SUCCESS;
 }
 
-void arctracker_set_effects_displayed(arctracker_t *handle, const int track, const int effects_displayed)
+api_result_t arctracker_set_effects_displayed(arctracker_t *handle, const int track, const int effects_displayed)
 {
-    if (handle == NULL || handle->module == NULL)
-        return;
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (handle->module == NULL)
+        return failure(NO_MODULE_LOADED);
     if (track < 0 || track >= handle->module->num_tracks)
-        return;
+        return failure(INVALID_TRACK_NUMBER);
     if (effects_displayed < 0 || effects_displayed > 4)
-        return;
+        return failure(INVALID_EFFECTS_DISPLAYED);
     module_set_effects_displayed(handle->module, track, effects_displayed);
+    return SUCCESS;
 }
 
-void arctracker_get_and_reset_peak_levels(arctracker_t *handle, ui_peak_level_t *peak_levels)
+api_result_t arctracker_get_and_reset_peak_levels(arctracker_t *handle, ui_peak_level_t *peak_levels)
 {
-    if (handle == NULL || !handle->playback.stream_started)
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (!handle->playback.stream_started)
     {
         peak_levels->left = 0.0f;
         peak_levels->right = 0.0f;
-        return;
+        return SUCCESS;
     }
     player_get_and_reset_peaks(handle->playback.player, &peak_levels->left, &peak_levels->right);
+    return SUCCESS;
 }
 
-void arctracker_get_export_state(arctracker_t *handle, ui_export_state_t *export_state)
+api_result_t arctracker_get_export_state(arctracker_t *handle, ui_export_state_t *export_state)
 {
+    export_state->running = false;
+    export_state->failed = false;
+    export_state->percent_complete = 0;
+    export_state->error_message[0] = '\0';
     if (handle == NULL)
     {
-        export_state->running = false;
-        export_state->failed = false;
-        export_state->percent_complete = 0;
-        export_state->error_message[0] = '\0';
-        return;
+        return failure(BAD_ARCTRACKER_HANDLE);
     }
     switch (handle->export_state)
     {
@@ -512,6 +564,7 @@ void arctracker_get_export_state(arctracker_t *handle, ui_export_state_t *export
             export_state->error_message[0] = '\0';
             break;
     }
+    return SUCCESS;
 }
 
 static void get_player_transport_state(const playback_audio_subsystem_t *playback, module_t *module, ui_transport_state_t *transport_state)
@@ -529,20 +582,29 @@ static void get_player_transport_state(const playback_audio_subsystem_t *playbac
     transport_state->pattern_length = module->patterns[pattern_no].num_lines;
 }
 
-void arctracker_get_pattern(arctracker_t *handle, const int pattern_no, ui_pattern_event_t *pattern_buffer, const int requested_lines, const int requested_tracks)
+api_result_t arctracker_get_pattern(arctracker_t *handle, const int pattern_no, ui_pattern_event_t *pattern_buffer, const int requested_lines, const int requested_tracks)
 {
-    if (pattern_buffer == NULL || requested_lines <= 0 || requested_tracks <= 0)
-        return;
+    if (handle == NULL)
+        return failure(BAD_ARCTRACKER_HANDLE);
+    if (handle->module == NULL)
+        return failure(NO_MODULE_LOADED);
+    const module_t *module = handle->module;
+    if (pattern_buffer == NULL)
+        return failure(BAD_BUFFER);
+    if (pattern_no < 0 || pattern_no >= module->num_patterns)
+        return failure(INVALID_PATTERN_NUMBER);
+    const pattern_t pattern = module->patterns[pattern_no];
+    if (requested_tracks <= 0 || requested_tracks > module->num_tracks)
+        return failure(INVALID_TRACK_COUNT);
+    if (requested_lines <= 0 || requested_lines > pattern.num_lines)
+        return failure(INVALID_LINE_COUNT);
+    if (pattern.events == NULL)
+    {
+        // This one implies a bug in Arctracker rather than an error on the part of the API client.
+        return failure(INVALID_PATTERN_DATA);
+    }
     const size_t requested_events = (size_t) requested_lines * (size_t) requested_tracks;
     memset(pattern_buffer, 0, sizeof(ui_pattern_event_t) * requested_events);
-    if (handle == NULL || handle->module == NULL)
-        return;
-    const module_t *module = handle->module;
-    if (pattern_no < 0 || pattern_no >= module->num_patterns)
-        return;
-    const pattern_t pattern = module->patterns[pattern_no];
-    if (pattern.events == NULL)
-        return;
     event_t *events = pattern.events;
     ui_pattern_event_t *line_buffer = pattern_buffer;
     for (int line = 0; line < requested_lines; line++)
@@ -552,6 +614,7 @@ void arctracker_get_pattern(arctracker_t *handle, const int pattern_no, ui_patte
         line_buffer += requested_tracks;
         events += module->track_capacity;
     }
+    return SUCCESS;
 }
 
 static void copy_pattern_line(ui_pattern_event_t *line_buffer, event_t *events, const int requested_tracks, const int module_tracks)
@@ -581,7 +644,7 @@ static void to_ui_event(ui_pattern_event_t *event_buffer, event_t *event)
     }
 }
 
-static void to_internal_event(event_t *event_buffer, ui_pattern_event_t *event)
+static void to_internal_event(event_t *event_buffer, const ui_pattern_event_t *event)
 {
     memset(event_buffer, 0, sizeof(event_t));
     event_buffer->note = event->note;
@@ -599,7 +662,7 @@ static void to_internal_event(event_t *event_buffer, ui_pattern_event_t *event)
     }
 }
 
-api_result_t arctracker_export_audio(arctracker_t *handle, char *output_filename)
+api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_filename)
 {
     if (handle == NULL)
         return failure(BAD_ARCTRACKER_HANDLE);
@@ -660,7 +723,7 @@ static void run_export(void *arg)
     arctracker->export_state = export_finish(&wav_export) ? COMPLETE : FAILED;
 }
 
-api_result_t arctracker_export_sample(arctracker_t *handle, const int instrument_no, char *output_filename)
+api_result_t arctracker_export_sample(arctracker_t *handle, const int instrument_no, const char *output_filename)
 {
     if (handle == NULL)
         return failure(BAD_ARCTRACKER_HANDLE);
@@ -728,7 +791,7 @@ api_result_t arctracker_edit_get_event(arctracker_t *handle, const int pattern_n
     return SUCCESS;
 }
 
-api_result_t arctracker_edit_set_event(arctracker_t *handle, const int pattern_no, const int pattern_index, const int track, ui_pattern_event_t *event)
+api_result_t arctracker_edit_set_event(arctracker_t *handle, const int pattern_no, const int pattern_index, const int track, const ui_pattern_event_t *event)
 {
     if (handle == NULL)
         return failure(BAD_ARCTRACKER_HANDLE);
@@ -1040,9 +1103,12 @@ api_result_t arctracker_destroy(arctracker_t *handle)
     return SUCCESS;
 }
 
-void arctracker_midi_destroy(midi_subsystem_t *midi)
+api_result_t arctracker_midi_destroy(midi_subsystem_t *midi)
 {
+    if (midi == NULL)
+        return failure(BAD_MIDI_HANDLE);
     midi_destroy(midi);
+    return SUCCESS;
 }
 
 static void remove_module(arctracker_t *arctracker)

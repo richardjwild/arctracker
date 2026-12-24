@@ -37,10 +37,11 @@ static void destroy(arctracker_t *arctracker_handle, midi_subsystem_t *midi);
 int main(const int argc, char *argv[])
 {
     const args_t config = read_configuration(argc, argv);
-    const arctracker_init_result_t init_result = arctracker_init();
-    if (init_result.arctracker_handle == NULL)
+    arctracker_init_result_t init_result;
+    const api_result_t result = arctracker_init(&init_result);
+    if (!result.success)
     {
-        fprintf(stderr, "Failed to initialise arctracker\n");
+        fprintf(stderr, "Failed to initialise arctracker: %s\n", result.error_message);
         exit(EXIT_FAILURE);
     }
     arctracker_t *arctracker_handle = init_result.arctracker_handle;
@@ -91,7 +92,13 @@ static void disable_raw_mode(void)
 
 static void print_output_devices(arctracker_t *arctracker_handle)
 {
-    const int output_count = arctracker_get_available_output_count(arctracker_handle);
+    int output_count = 0;
+    api_result_t result = arctracker_get_available_output_count(arctracker_handle, &output_count);
+    if (!result.success)
+    {
+        fprintf(stderr, "Failed to get available audio device count: %s\n", result.error_message);
+        exit(EXIT_FAILURE);
+    }
     if (output_count == 0)
     {
         fprintf(stderr, "No available audio outputs\n");
@@ -103,7 +110,7 @@ static void print_output_devices(arctracker_t *arctracker_handle)
         fprintf(stderr, "Failed to allocate memory\n");
         exit(EXIT_FAILURE);
     }
-    const api_result_t result = arctracker_get_available_outputs(arctracker_handle, audio_devices, output_count);
+    result = arctracker_get_available_outputs(arctracker_handle, audio_devices, output_count);
     if (!result.success)
     {
         fprintf(stderr, "Failed to read available audio devices: %s\n", result.error_message);
@@ -120,7 +127,13 @@ static void print_output_devices(arctracker_t *arctracker_handle)
 
 static void print_midi_input_devices(midi_subsystem_t *midi_handle)
 {
-    const int input_count = arctracker_get_available_midi_count(midi_handle);
+    int input_count;
+    api_result_t result = arctracker_get_available_midi_count(midi_handle, &input_count);
+    if (!result.success)
+    {
+        fprintf(stderr, "Failed to read available MIDI input device count: %s\n", result.error_message);
+        exit(EXIT_FAILURE);
+    }
     if (input_count == 0)
     {
         printf("No available MIDI input devices\n");
@@ -132,7 +145,7 @@ static void print_midi_input_devices(midi_subsystem_t *midi_handle)
         fprintf(stderr, "Failed to allocate memory\n");
         exit(EXIT_FAILURE);
     }
-    const api_result_t result = arctracker_get_available_midi_devices(midi_handle, input_devices, input_count);
+    result = arctracker_get_available_midi_devices(midi_handle, input_devices, input_count);
     if (!result.success)
     {
         fprintf(stderr, "Failed to read available MIDI input devices: %s\n", result.error_message);
@@ -202,11 +215,16 @@ static void shutdown_player(arctracker_t *arctracker_handle)
 
 static void destroy(arctracker_t *arctracker_handle, midi_subsystem_t *midi)
 {
-    arctracker_midi_destroy(midi);
-    const api_result_t result = arctracker_destroy(arctracker_handle);
+    api_result_t result = arctracker_midi_destroy(midi);
     if (!result.success)
     {
-        fprintf(stderr, "Destroy failed: %s\n", result.error_message);
+        fprintf(stderr, "MIDI destroy failed: %s\n", result.error_message);
+        exit(EXIT_FAILURE);
+    }
+    result = arctracker_destroy(arctracker_handle);
+    if (!result.success)
+    {
+        fprintf(stderr, "Arctracker destroy failed: %s\n", result.error_message);
         exit(EXIT_FAILURE);
     }
 }
