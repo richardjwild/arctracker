@@ -94,6 +94,8 @@ api_result_t arctracker_get_available_outputs(arctracker_t *handle, ui_audio_dev
     if (!handle->portaudio_initialised)
         return failure(AUDIO_SYSTEM_NOT_INITIALISED);
     audio_device_info_t *devices = allocate_array(MAIN, requested_outputs, sizeof(audio_device_info_t));
+    if (devices == NULL)
+        return failure(MEMORY_ALLOCATION_FAILED);
     api_result_t result;
     if (!get_available_outputs(devices, requested_outputs))
         result = failure(FAILED_TO_GET_AVAILABLE_OUTPUTS);
