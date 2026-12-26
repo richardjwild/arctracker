@@ -1,7 +1,24 @@
+/*
+ * This file is part of Arctracker.
+ *
+ * Arctracker is free software: you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version.
+ *
+ * Arctracker is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along with
+ * Arctracker. If not, see https://www.gnu.org/licenses/.
+ */
+
 import { invoke } from "@tauri-apps/api/core";
 import { PlayerEvent, PlayerSnapshot, Track } from "../player/player.ts";
 import { Sample } from "../editing/editInstrument.ts";
-import { Module, NewModuleParams } from "../module/module.ts";
+import { FormatType, Module, NewModuleParams } from "../module/module.ts";
 import { Effect, PatternEvent, PatternLine } from "../editing/patternEvents.ts";
 import { ExportState } from "../audioExport/audioExport.ts";
 import { AudioDeviceInfo, PlaybackState } from "../audioDevice/audioDevice.ts";
@@ -116,7 +133,7 @@ export const engine = {
     });
   },
 
-  saveModule: async (fileName: string, format: number) => {
+  saveModule: async (fileName: string, format: FormatType) => {
     return await invoke("save_module", {
       path: fileName,
       format,

@@ -1,3 +1,20 @@
+/*
+* This file is part of the Arctracker engine.
+ *
+ * The Arctracker engine is free software: you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation, either version 3 of the License,
+ * or (at your option) any later version.
+ *
+ * The Arctracker engine is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public License
+ * along with the Arctracker engine. If not, see https://www.gnu.org/licenses/
+ */
+
 #include <stdio.h>
 #include "player.h"
 #include <assert.h>
@@ -451,6 +468,10 @@ static void process_seek_command(player_t *player, const seek_command_t data)
 
 static void process_midi_note_on_command(const player_t *player, const midi_note_on_command_t data)
 {
+    if (data.track < 0 || data.track >= player->module->num_tracks)
+    {
+        return;
+    }
     event_queue_add(player->player_event_queue, create_user_midi_event(data.note));
     player_track_t *track = &player->tracks[data.track];
     audio_channel_t *channel = track->audio_channel;
@@ -465,6 +486,10 @@ static void process_midi_note_on_command(const player_t *player, const midi_note
 
 static void process_keyboard_note_on_command(const player_t *player, const midi_note_on_command_t data)
 {
+    if (data.track < 0 || data.track >= player->module->num_tracks)
+    {
+        return;
+    }
     player_track_t *track = &player->tracks[data.track];
     audio_channel_t *channel = track->audio_channel;
     const instrument_t instrument = player->module->instruments[data.instrument_no];
@@ -478,6 +503,10 @@ static void process_keyboard_note_on_command(const player_t *player, const midi_
 
 static void process_note_off_command(const player_t *player, const midi_note_off_command_t data)
 {
+    if (data.track < 0 || data.track >= player->module->num_tracks)
+    {
+        return;
+    }
     audio_channel_t *channel = player->tracks[data.track].audio_channel;
     const instrument_t instrument = player->module->instruments[data.instrument_no];
     if (instrument.assigned && instrument.repeats)
