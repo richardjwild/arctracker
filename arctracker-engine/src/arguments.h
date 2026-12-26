@@ -1,5 +1,5 @@
 /*
-* This file is part of the Arctracker engine.
+ * This file is part of the Arctracker engine.
  *
  * The Arctracker engine is free software: you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public License as
