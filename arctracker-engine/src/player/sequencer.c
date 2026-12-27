@@ -113,6 +113,18 @@ void sequencer_clear_loop(sequence_t *sequence)
     sequence->looping_state = NOT_LOOPING;
 }
 
+void sequencer_clear_pattern_break(sequence_t *sequence)
+{
+    sequence->pattern_break.commanded = false;
+    sequence->pattern_break.pattern_index = 0;
+}
+
+void sequencer_clear_sequence_jump(sequence_t *sequence)
+{
+    sequence->sequence_jump.commanded = false;
+    sequence->sequence_jump.sequence_index = 0;
+}
+
 void sequencer_break_pattern(sequence_t *sequence, const int entry_pattern_index)
 {
     if (sequence->looping_state.looping && sequence->looping_state.commanded_by_ui)

@@ -802,6 +802,8 @@ static void player_start(player_t *player)
     player->sequence.jumped_back = false;
     tick_scheduler_restart(&player->tick_scheduler);
     clear_loop_state(player);
+    sequencer_clear_pattern_break(&player->sequence);
+    sequencer_clear_sequence_jump(&player->sequence);
     if (player->sequence.looping_state.looping && !player->sequence.looping_state.commanded_by_ui)
     {
         sequencer_clear_loop(&player->sequence);

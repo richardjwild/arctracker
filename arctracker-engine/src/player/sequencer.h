@@ -70,6 +70,10 @@ void sequencer_set_loop(sequence_t *, int start_index, int end_index, bool comma
 
 void sequencer_clear_loop(sequence_t *);
 
+void sequencer_clear_pattern_break(sequence_t *);
+
+void sequencer_clear_sequence_jump(sequence_t *sequence);
+
 void sequencer_destroy(sequence_t *);
 
 #endif //ARCTRACKER_SEQUENCE_H
