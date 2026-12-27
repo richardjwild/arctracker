@@ -425,6 +425,7 @@ typedef struct {
     int num_tracks;
     int sequence_length;
     int num_patterns;
+    bool pan_supported;
     size_t sample_data_offset;
 } mod_info_t;
 
@@ -432,11 +433,12 @@ static bool is_this_format(mapped_file_t);
 static module_t *read_module(mapped_file_t);
 static bool inspect_mod(mapped_file_t, mod_info_t *);
 static int tracks_from_signature(const uint8_t *);
+static bool pan_supported(const uint8_t *signature);
 static uint8_t scale_mod_volume(uint8_t);
 static bool load_patterns(const module_t *, mapped_file_t, const mod_info_t *);
 static event_t *event_at(const pattern_t *, int, int, int);
 static int mod_period_to_arctracker_note(uint16_t);
-static void decode_effect(uint8_t, uint8_t, effect_t *, int *);
+static void decode_effect(uint8_t, uint8_t, bool, effect_t *, int *);
 static bool load_samples(module_t *, mapped_file_t, const mod_info_t *);
 static bool size_multiply(size_t, size_t, size_t *);
 static bool size_add(size_t, size_t, size_t *);
@@ -522,6 +524,7 @@ static bool inspect_mod(const mapped_file_t file, mod_info_t *info)
     {
         return false;
     }
+    const bool is_pan_supported = pan_supported(file.addr + MOD_SIGNATURE_OFFSET);
     const int sequence_length = file.addr[MOD_SEQUENCE_LENGTH_OFFSET];
     if (sequence_length < 1 || sequence_length > MOD_SEQUENCE_SIZE)
     {
@@ -582,6 +585,7 @@ static bool inspect_mod(const mapped_file_t file, mod_info_t *info)
         info->sequence_length = sequence_length;
         info->num_patterns = num_patterns;
         info->sample_data_offset = sample_data_offset;
+        info->pan_supported = is_pan_supported;
     }
     return true;
 }
@@ -622,6 +626,15 @@ static int tracks_from_signature(const uint8_t *signature)
         }
     }
     return 0;
+}
+
+static bool pan_supported(const uint8_t *signature)
+{
+    if (signature[1] == 'C' && signature[2] == 'H' && signature[3] == 'N')
+        return true;
+    if ((signature[2] == 'C' && signature[3] == 'H') || (signature[2] == 'C' && signature[3] == 'N'))
+        return true;
+    return false;
 }
 
 static uint8_t scale_mod_volume(const uint8_t volume)
@@ -669,7 +682,7 @@ static bool load_patterns(const module_t *module, const mapped_file_t file, cons
                 event_t *event = event_at(pattern, info->num_tracks, line, track);
                 event->note = mod_period_to_arctracker_note(period);
                 event->instrument_no = instrument_no;
-                decode_effect(mod_effect, byte3, event->effects, &module->tracks[track].effects_displayed);
+                decode_effect(mod_effect, byte3, info->pan_supported, event->effects, &module->tracks[track].effects_displayed);
             }
         }
     }
@@ -713,7 +726,7 @@ static int mod_period_to_arctracker_note(const uint16_t period)
     return 1 + (int) closest + 12; // Up an octave because Arctracker goes down to note C0 (period 1712).
 }
 
-static void decode_effect(const uint8_t mod_effect, const uint8_t mod_data, effect_t *effects, int *effects_displayed)
+static void decode_effect(const uint8_t mod_effect, const uint8_t mod_data, const bool pan_supported, effect_t *effects, int *effects_displayed)
 {
     effects[0].command = NO_EFFECT;
     effects[0].data = 0;
@@ -775,11 +788,14 @@ static void decode_effect(const uint8_t mod_effect, const uint8_t mod_data, effe
             effects[0].data = mod_data;
             break;
         case 0x8:
-            effects[0].command = SET_STEREO;
-            // Arctracker uses both 0x00 and 0x80 to mean pan centre; hard left is 0x01 and hard right is 0xff.
-            // FastTracker panning ranges from 0x00 for hard left to 0xff for hard right, so we need to correct
-            // value 0 in order to not inadvertently pan hard left as centre by mistake.
-            effects[0].data = mod_data == 0 ? 1 : mod_data;
+            if (pan_supported)
+            {
+                effects[0].command = SET_STEREO;
+                // Arctracker uses both 0x00 and 0x80 to mean pan centre; hard left is 0x01 and hard right is 0xff.
+                // FastTracker panning ranges from 0x00 for hard left to 0xff for hard right, so we need to correct
+                // value 0 in order to not inadvertently pan hard left as centre by mistake.
+                effects[0].data = mod_data == 0 ? 1 : mod_data;
+            }
             break;
         case 0x9:
             effects[0].command = USE_SAMPLE_SLICE;
