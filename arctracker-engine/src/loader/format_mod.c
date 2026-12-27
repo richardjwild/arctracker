@@ -433,8 +433,8 @@ static module_t *read_module(mapped_file_t);
 static bool inspect_mod(mapped_file_t, mod_info_t *);
 static int tracks_from_signature(const uint8_t *);
 static uint8_t scale_mod_volume(uint8_t);
-static bool load_patterns(module_t *, mapped_file_t, const mod_info_t *);
-static event_t *event_at(pattern_t *, int, int, int);
+static bool load_patterns(const module_t *, mapped_file_t, const mod_info_t *);
+static event_t *event_at(const pattern_t *, int, int, int);
 static int mod_period_to_arctracker_note(uint16_t);
 static void decode_effect(uint8_t, uint8_t, effect_t *, int *);
 static bool load_samples(module_t *, mapped_file_t, const mod_info_t *);
@@ -643,7 +643,7 @@ static uint8_t scale_mod_volume(const uint8_t volume)
     return volume * 4 - 1;
 }
 
-static bool load_patterns(module_t *module, const mapped_file_t file, const mod_info_t *info)
+static bool load_patterns(const module_t *module, const mapped_file_t file, const mod_info_t *info)
 {
     size_t offset = MOD_HEADER_SIZE;
     for (int pattern_no = 0; pattern_no < info->num_patterns; ++pattern_no)
@@ -676,7 +676,7 @@ static bool load_patterns(module_t *module, const mapped_file_t file, const mod_
     return true;
 }
 
-static event_t *event_at(pattern_t *pattern, const int num_tracks, const int line, const int track)
+static event_t *event_at(const pattern_t *pattern, const int num_tracks, const int line, const int track)
 {
     return &pattern->events[line * num_tracks + track];
 }
