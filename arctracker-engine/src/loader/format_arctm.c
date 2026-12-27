@@ -520,7 +520,6 @@ static bool read_sequence_chunk(const uint8_t *data, const size_t data_size, mod
         error(INVALID_SEQUENCE_CHUNK_LENGTH);
         return false;
     }
-    // TODO: Change module->sequence to be array of uint32_t so I don't have to do this.
     int *sequence = allocate_array(MODULE, module->sequence_length, sizeof(int));
     if (sequence == NULL)
         return false;
