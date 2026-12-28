@@ -58,3 +58,12 @@ npm run tauri build
 ```
 * The .msi installer will be placed in: `arctracker\arctracker-ui\src-tauri\target\release\bundle\msi`
 * The .exe installer will be placed in : `arctracker\arctracker-ui\src-tauri\target\release\bundle\nsis`
+
+To build an MSIX installer (choose from these build options):
+```shell
+cd packaging\msix
+.\build-msix.ps1                     # Build and package
+.\build-msix.ps1 -Sign               # Build, package, sign
+.\build-msix.ps1 -Install            # Build, package, sign, install
+.\build-msix.ps1 -SkipBuild -Install # Package, sign, install without building
+```

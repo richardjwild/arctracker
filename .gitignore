@@ -57,3 +57,6 @@ dist-ssr
 !/arctracker-ui/src-tauri/icons/arctracker-icon.svg
 !/arctracker-ui/src-tauri/icons/arctracker-icon-square.png
 !/arctracker-ui/src-tauri/icons/arctracker-icon-rounded.png
+
+# Packaging
+/packaging/msix/build/

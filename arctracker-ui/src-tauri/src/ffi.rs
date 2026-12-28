@@ -16,7 +16,6 @@
  */
 
 use std::os::raw::{c_char, c_int};
-use crate::ffi;
 
 pub const AUDIO_DEVICE_NAME_LEN: usize = 256;
 pub const HOST_API_NAME_LEN: usize = 256;

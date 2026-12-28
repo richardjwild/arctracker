@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:uap2="http://schemas.microsoft.com/appx/manifest/uap/windows10/2"
+    xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+    xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap uap2 uap3 uap10 rescap">
+
+    <Identity
+        Name="RichardWild.Arctracker"
+        Publisher="CN=ECABBD0D-5B05-4E9E-8685-57508D4012DD"
+        Version="0.1.0.0"
+        ProcessorArchitecture="x64" />
+
+    <Properties>
+        <DisplayName>Arctracker</DisplayName>
+        <PublisherDisplayName>Richard Wild</PublisherDisplayName>
+        <Description>Arctracker</Description>
+        <Logo>Assets\StoreLogo.png</Logo>
+        <uap10:PackageIntegrity>
+            <uap10:Content Enforcement="on" />
+        </uap10:PackageIntegrity>
+    </Properties>
+
+    <Resources>
+        <Resource Language="en-us" />
+    </Resources>
+
+    <Dependencies>
+        <TargetDeviceFamily
+            Name="Windows.Desktop"
+            MinVersion="10.0.17763.0"
+            MaxVersionTested="10.0.22000.1" />
+    </Dependencies>
+
+    <Capabilities>
+        <rescap:Capability Name="runFullTrust" />
+    </Capabilities>
+
+    <Applications>
+        <Application
+            Id="ARCTRACKERUI"
+            Executable="arctracker-ui.exe"
+            EntryPoint="Windows.FullTrustApplication">
+
+            <uap:VisualElements
+                BackgroundColor="transparent"
+                DisplayName="Arctracker"
+                Square150x150Logo="Assets\ARCTRACKERUI-Square150x150Logo.png"
+                Square44x44Logo="Assets\ARCTRACKERUI-Square44x44Logo.png"
+                Description="Arctracker">
+
+                <uap:DefaultTile
+                    Wide310x150Logo="Assets\ARCTRACKERUI-Wide310x150Logo.png"
+                    Square310x310Logo="Assets\ARCTRACKERUI-Square310x310Logo.png"
+                    Square71x71Logo="Assets\ARCTRACKERUI-Square71x71Logo.png" />
+
+            </uap:VisualElements>
+
+            <Extensions>
+                <uap3:Extension Category="windows.fileTypeAssociation">
+                    <uap3:FileTypeAssociation Name="arctm">
+                        <uap:SupportedFileTypes>
+                            <uap:FileType>.arctm</uap:FileType>
+                        </uap:SupportedFileTypes>
+                        <uap2:SupportedVerbs>
+                            <uap3:Verb Id="open" Parameters="&quot;%1&quot;">open</uap3:Verb>
+                        </uap2:SupportedVerbs>
+                    </uap3:FileTypeAssociation>
+                </uap3:Extension>
+
+                <uap3:Extension Category="windows.fileTypeAssociation">
+                    <uap3:FileTypeAssociation Name="dskt">
+                        <uap:SupportedFileTypes>
+                            <uap:FileType>.dskt</uap:FileType>
+                        </uap:SupportedFileTypes>
+                        <uap2:SupportedVerbs>
+                            <uap3:Verb Id="open" Parameters="&quot;%1&quot;">open</uap3:Verb>
+                        </uap2:SupportedVerbs>
+                    </uap3:FileTypeAssociation>
+                </uap3:Extension>
+
+                <uap3:Extension Category="windows.fileTypeAssociation">
+                    <uap3:FileTypeAssociation Name="mod">
+                        <uap:SupportedFileTypes>
+                            <uap:FileType>.mod</uap:FileType>
+                        </uap:SupportedFileTypes>
+                        <uap2:SupportedVerbs>
+                            <uap3:Verb Id="open" Parameters="&quot;%1&quot;">open</uap3:Verb>
+                        </uap2:SupportedVerbs>
+                    </uap3:FileTypeAssociation>
+                </uap3:Extension>
+
+                <uap3:Extension Category="windows.fileTypeAssociation">
+                    <uap3:FileTypeAssociation Name="musx">
+                        <uap:SupportedFileTypes>
+                            <uap:FileType>.musx</uap:FileType>
+                        </uap:SupportedFileTypes>
+                        <uap2:SupportedVerbs>
+                            <uap3:Verb Id="open" Parameters="&quot;%1&quot;">open</uap3:Verb>
+                        </uap2:SupportedVerbs>
+                    </uap3:FileTypeAssociation>
+                </uap3:Extension>
+            </Extensions>
+
+        </Application>
+    </Applications>
+</Package>

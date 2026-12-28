@@ -31,7 +31,6 @@ pub use crate::state::AppState;
 use crate::state::PendingOpenRequest;
 use std::sync::Arc;
 use tauri::{AppHandle, State};
-use crate::ffi::FormatType;
 
 #[tauri::command]
 fn get_available_outputs(state: State<Arc<AppState>>) -> Result<Vec<AudioDeviceInfo>, String> {
