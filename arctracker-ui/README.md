@@ -14,3 +14,5 @@ Then, in another shell:
 cd src-tauri
 cargo run
 ```
+
+In either case, the Cargo build invokes the Meson build, so there is no need to build the engine separately.
