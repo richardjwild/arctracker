@@ -46,13 +46,15 @@ When some of the dependencies have been updated, it is necessary to do some perm
 
 # How to do a release build
 
-## Build the app bundle (macOS)
+## macOS
+To build the app bundle:
 ```shell
 npm run tauri build -- --bundles app                                         # for macOS
 sudo cp src-tauri/target/release/bundle/macos/Arctracker.app /Applications/. # for macOS (alternatively put it in ~/Applications)
 ```
 
-## Build the installer (Windows)
+## Windows
+To build the installers:
 ```shell
 npm run tauri build
 ```
@@ -67,3 +69,12 @@ cd packaging\msix
 .\build-msix.ps1 -Install            # Build, package, sign, install
 .\build-msix.ps1 -SkipBuild -Install # Package, sign, install without building
 ```
+
+## Linux
+```shell
+npm run tauri build
+```
+* The .deb installer will be placed in: `arctracker/arctracker-ui/src-tauri/target/release/bundle/deb`
+* The .rpm installer will be placed in: `arctracker/arctracker-ui/src-tauri/target/release/bundle/rpm`
+* The pacman installer will be placed in: `arctracker/arctracker-ui/src-tauri/target/release/bundle/pacman`
+* The appimage will be placed in: `arctracker/arctracker-ui/src-tauri/target/release/bundle/appimage`
