@@ -963,9 +963,14 @@ static bool validate_module(module_t *module, const bool *tracks_loaded, const l
 
 static bool write_arctracker_module(const module_t *module, FILE *fp)
 {
-    bool *samples_used = allocate_array(MODULE, module->sample_slots, sizeof(bool));
-    if (samples_used == NULL) return false;
-    for (int i = 0; i < module->sample_slots; i++) samples_used[i] = false;
+    bool *samples_used = NULL;
+    if (module->sample_slots > 0)
+    {
+        samples_used = allocate_array(MODULE, module->sample_slots, sizeof(bool));
+        if (samples_used == NULL) return false;
+        for (int i = 0; i < module->sample_slots; i++)
+            samples_used[i] = false;
+    }
     if (!write_format_chunk(fp)) goto write_failed;
     if (!write_meta_chunk(module, fp)) goto write_failed;
     if (!write_track_chunks(module, fp)) goto write_failed;
@@ -1184,7 +1189,16 @@ static bool write_instrument_chunk(const module_t *module, const uint8_t instrum
 {
     const instrument_t instrument = module->instruments[instrument_index];
     if (!instrument.assigned) return true;
-    samples_used[instrument.sample_index] = true;
+    if (samples_used != NULL)
+    {
+        if (instrument.sample_index >= module->sample_slots)
+        {
+            // If this happens it will mean there is a bug in Arctracker.
+            error(SAMPLE_INDEX_OUT_OF_RANGE);
+            return false;
+        }
+        samples_used[instrument.sample_index] = true;
+    }
     char instrument_name[INSTRUMENT_NAME_LEN + 1];
     copy_string(instrument_name, instrument.name, INSTRUMENT_NAME_LEN);
     if (!write_fourcc(fp, INSTRUMENT_CHUNK_ID)) return false;
@@ -1203,6 +1217,10 @@ static bool write_instrument_chunk(const module_t *module, const uint8_t instrum
 
 static bool write_sample_chunks(const module_t *module, const bool *samples_used, FILE *fp)
 {
+    if (samples_used == NULL)
+    {
+        return true;
+    }
     for (int sample_index = 0; sample_index < module->sample_slots; sample_index++)
     {
         if (!samples_used[sample_index]) continue;
