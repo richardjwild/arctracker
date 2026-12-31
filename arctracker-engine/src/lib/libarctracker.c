@@ -681,7 +681,7 @@ static void to_internal_event(event_t *event_buffer, const ui_pattern_event_t *e
     }
 }
 
-api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_filename)
+api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_filename, const int sample_rate)
 {
     if (handle == NULL)
         return failure(BAD_ARCTRACKER_HANDLE);
@@ -689,13 +689,12 @@ api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_fi
         return failure(NO_MODULE_LOADED);
     if (handle->export.thread_active)
         return failure(PLAYER_ALREADY_RUNNING);
-    const double export_sample_rate = 44100.0; // TODO: Make this configurable.
-    if (!export_init(output_filename, export_sample_rate, &handle->export.wav_export))
+    if (!export_init(output_filename, sample_rate, &handle->export.wav_export))
         return failure(EXPORT_INIT_FAILED);
     handle->export.player = player_create();
     if (handle->export.player == NULL)
         return failure(EXPORT_INIT_FAILED);
-    if (!player_init(handle->export.player, handle->module, handle->export.event_queue, handle->midi_queue, export_sample_rate))
+    if (!player_init(handle->export.player, handle->module, handle->export.event_queue, handle->midi_queue, sample_rate))
     {
         player_destroy(handle->export.player);
         handle->export.player = NULL;

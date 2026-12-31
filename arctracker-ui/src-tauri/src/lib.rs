@@ -264,9 +264,9 @@ fn default_export_path(module_path: String) -> String {
 }
 
 #[tauri::command]
-fn export_audio(export_path: String, state: State<Arc<AppState>>) -> Result<(), String> {
+fn export_audio(export_path: String, sample_rate: i32, state: State<Arc<AppState>>) -> Result<(), String> {
     let mut tracker = state.tracker.lock().unwrap();
-    tracker.export_audio(&export_path).map_err(|e| e.message)?;
+    tracker.export_audio(&export_path, sample_rate).map_err(|e| e.message)?;
     Ok(())
 }
 

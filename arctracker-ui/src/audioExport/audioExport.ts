@@ -25,6 +25,8 @@ import { alerting } from "../alerting/alert.ts";
 import { message, messageFn } from "../language/messages.ts";
 import { userMessages } from "../messages/userMessages.ts";
 
+const ExportSampleRate = 44100;
+
 export type ExportState = {
   running: boolean;
   percentComplete: number;
@@ -52,7 +54,7 @@ export const audioExport = {
     if (!filePath) return;
     setExportMonitoring(true);
     try {
-      await engine.exportAudio(filePath);
+      await engine.exportAudio(filePath, ExportSampleRate);
     } catch (err) {
       setExportMonitoring(false);
       await alerting.showError(err as string);

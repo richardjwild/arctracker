@@ -447,6 +447,7 @@ extern "C" {
     pub fn arctracker_export_audio(
         handle: *mut ArctrackerHandle,
         output_filename: *const c_char,
+        sample_rate: c_int,
     ) -> ApiResult;
     pub fn arctracker_export_sample(
         handle: *mut ArctrackerHandle,

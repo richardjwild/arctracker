@@ -269,9 +269,10 @@ export const engine = {
     });
   },
 
-  exportAudio: async (exportPath: string) => {
+  exportAudio: async (exportPath: string, sampleRate: number) => {
     return await invoke("export_audio", {
       exportPath,
+      sampleRate,
     });
   },
 

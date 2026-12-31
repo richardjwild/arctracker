@@ -111,7 +111,7 @@ api_result_t arctracker_get_export_state(arctracker_t *handle, ui_export_state_t
 
 api_result_t arctracker_get_pattern(arctracker_t *handle, int pattern_no, ui_pattern_event_t *pattern_buffer, int requested_lines, int requested_tracks);
 
-api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_filename);
+api_result_t arctracker_export_audio(arctracker_t *handle, const char *output_filename, int sample_rate);
 
 api_result_t arctracker_export_sample(arctracker_t *handle, int instrument_no, const char *output_filename);
 

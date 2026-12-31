@@ -996,9 +996,9 @@ impl Arctracker {
         Ok(())
     }
 
-    pub fn export_audio(&mut self, path: &str) -> Result<(), ArctrackerError> {
+    pub fn export_audio(&mut self, path: &str, sample_rate: i32) -> Result<(), ArctrackerError> {
         let c_filename = CString::new(path).unwrap();
-        let result = unsafe { ffi::arctracker_export_audio(self.handle, c_filename.as_ptr()) };
+        let result = unsafe { ffi::arctracker_export_audio(self.handle, c_filename.as_ptr(), sample_rate) };
         if result.success {
             Ok(())
         } else {
