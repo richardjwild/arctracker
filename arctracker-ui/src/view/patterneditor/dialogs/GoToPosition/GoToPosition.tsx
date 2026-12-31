@@ -20,7 +20,7 @@ import "./GoToPosition.css"
 import { useEffect, useRef, useState } from "react";
 import { alerting } from "../../../../alerting/alert.ts";
 import { commands } from "../../../../control/commands.ts";
-import { message } from "../../../../language/messages.ts";
+import { message, messageFn } from "../../../../language/messages.ts";
 import Modal from "../../../components/Modal/Modal.tsx";
 import { editor } from "../../../../editing/editor.ts";
 import FieldLabel from "../../../components/FieldLabel/FieldLabel.tsx";
@@ -33,6 +33,7 @@ export default function GoToPosition() {
   const sequenceLength = useStore((state) => state.sequence.length);
   const currentPosition = useStore((state) => state.editorState.sequencePosition);
   const [inputNewPosition, setInputNewPosition] = useState("");
+  const lastPosition = sequenceLength - 1;
 
   const handleKeys: KeyHandler = (e) => {
     if (e.code === 'Escape') {
@@ -53,7 +54,7 @@ export default function GoToPosition() {
 
   const validateNewPosition = (): number | null => {
     const newPosition = Number(inputNewPosition);
-    if (Number.isInteger(newPosition) && newPosition >= 1 && newPosition <= sequenceLength) {
+    if (Number.isInteger(newPosition) && newPosition >= 0 && newPosition < sequenceLength) {
       return newPosition;
     } else {
       return null;
@@ -63,12 +64,13 @@ export default function GoToPosition() {
   const keyHandler = (e: React.KeyboardEvent) => {
     if (e.code === 'Enter') {
       const newPosition = validateNewPosition();
-      if (newPosition) {
+      if (newPosition !== null) {
         commands.sequenceSeek(newPosition);
         editor.restorePreviousEditMode();
       } else {
         setInputNewPosition(currentPosition.toString());
-        alerting.showInfo(message("invalidSequencePosition")).then(() => newPositionInputRef.current?.focus());
+        alerting.showInfo(messageFn("invalidSequencePosition")(lastPosition.toString()))
+          .then(() => newPositionInputRef.current?.focus());
       }
       return true;
     }
@@ -81,13 +83,13 @@ export default function GoToPosition() {
 
   const incrementNewPosition = () => {
     const newPosition = Number(inputNewPosition);
-    if (newPosition === sequenceLength) return;
+    if (newPosition === sequenceLength - 1) return;
     setInputNewPosition((newPosition + 1).toString());
   };
 
   const decrementNewPosition = () => {
     const newPosition = Number(inputNewPosition);
-    if (newPosition === 1) return;
+    if (newPosition === 0) return;
     setInputNewPosition((newPosition - 1).toString());
   };
 
