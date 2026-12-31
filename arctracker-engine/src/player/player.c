@@ -132,7 +132,6 @@ bool player_init(player_t *player, module_t *module, player_event_queue_t *playe
     init_null_instrument(player);
     calculate_fine_tuning(player);
     player_update_instruments(player);
-    define_implicit_loop_start(player);
     lfo_init_waveforms();
     player->initialised = true;
     return true;
@@ -820,6 +819,7 @@ static void player_start(player_t *player)
     clear_loop_state(player);
     sequencer_clear_pattern_break(&player->sequence);
     sequencer_clear_sequence_jump(&player->sequence);
+    define_implicit_loop_start(player);
     if (player->sequence.looping_state.looping && !player->sequence.looping_state.commanded_by_ui)
     {
         sequencer_clear_loop(&player->sequence);
