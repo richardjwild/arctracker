@@ -79,6 +79,5 @@ export const pattern = {
         undoMessage: messageFn2("setPatternLength")(patternNo.toString(), newLength.toString()),
       });
     }
-    editor.restorePreviousEditMode();
   }
 };
