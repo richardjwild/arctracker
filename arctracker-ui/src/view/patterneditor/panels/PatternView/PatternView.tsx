@@ -32,7 +32,6 @@ import { commands } from "../../../../control/commands.ts";
 import { HorizontalScroll, patternLayout } from "../../../../rendering/patternLayout.ts";
 import { patternEvents } from "../../../../editing/patternEvents.ts";
 import { Cursor } from "../../../../editing/cursor.ts";
-import { hexadecimal } from "../../../../rendering/hexadecimal.ts";
 import { KeyHandler } from "../../../../keyboard/keyHandler.ts";
 import { useKeyboardHandler } from "../../../../hooks/useKeyboardHandler.ts";
 import { useDevicePixelRatio } from "../../../../hooks/useDevicePixelRatio.ts";
