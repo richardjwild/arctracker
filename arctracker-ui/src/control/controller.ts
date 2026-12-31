@@ -191,9 +191,11 @@ async function processCommands() {
         );
         break;
       case "Cursor field left":
+        selection.clearPatternSelection();
         cursor.moveFieldLeft();
         break;
       case "Cursor field right":
+        selection.clearPatternSelection();
         cursor.moveFieldRight();
         break;
       case "Increase effects displayed":
