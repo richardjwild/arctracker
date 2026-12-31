@@ -23,18 +23,15 @@
 typedef enum cmd_type {
     TOGGLE_PLAY = 0,
     SEEK = 1,
-    MIDI_NOTE_ON = 2, // Unused now.
-    MIDI_NOTE_OFF = 3, // Unused now.
-    KEYBOARD_NOTE_ON = 4, // Unused now.
-    KEYBOARD_NOTE_OFF = 5, // Unused now.
-    TOGGLE_LOOP = 6,
-    SET_MASTER_GAIN = 7,
-    TRACK_MUTE_STATE_CHANGED = 8,
-    INSTRUMENT_UPDATED = 9,
-    PLAYBACK_POLICY_UPDATED = 10,
-    INITIAL_BPM_CHANGED = 11,
-    INITIAL_PANNING_CHANGED = 12,
-    SILENCE_ALL_AUDIO = 13,
+    TOGGLE_LOOP = 2,
+    SET_MASTER_GAIN = 3,
+    TRACK_MUTE_STATE_CHANGED = 4,
+    INSTRUMENT_UPDATED = 5,
+    PLAYBACK_POLICY_UPDATED = 6,
+    INITIAL_BPM_CHANGED = 7,
+    INITIAL_PANNING_CHANGED = 8,
+    SILENCE_ALL_AUDIO = 9,
+    PATTERN_LENGTH_CHANGED = 10,
 } cmd_type_t;
 
 typedef struct {
@@ -59,6 +56,10 @@ typedef struct {
 } instrument_updated_command_t;
 
 typedef struct {
+    int pattern_no;
+} pattern_length_changed_command_t;
+
+typedef struct {
     uint8_t track;
 } track_panning_command_t;
 
@@ -69,6 +70,7 @@ typedef union {
     track_mute_command_t track_mute;
     instrument_updated_command_t instrument_updated;
     track_panning_command_t track_panning;
+    pattern_length_changed_command_t pattern_length_changed;
 } player_command_data_t;
 
 typedef struct player_command {
