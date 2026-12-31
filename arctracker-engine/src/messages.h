@@ -87,6 +87,7 @@
 #define INVALID_REPEAT_END "Invalid sample repeat end"
 #define INVALID_BASE_NOTE "Invalid base note"
 #define INVALID_FINE_TUNING "Invalid fine tuning value"
+#define SAMPLE_INDEX_OUT_OF_RANGE "Instrument sample index out of range"
 #define RIFF_HEADER_NOT_FOUND "RIFF header chunk not found"
 #define SIZE_MISMATCH "Reported size of file does not match actual size"
 #define NOT_WAVE_FORMAT "RIFF file is not WAVE format"

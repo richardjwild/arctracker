@@ -52,6 +52,7 @@ static const player_instrument_t *get_player_instrument(const player_t *, int);
 static void process_toggle_loop_command(player_t *player);
 static void process_set_master_gain_command(player_t *player, master_gain_command_t data);
 static void process_track_mute_state_changed_command(const player_t *player, track_mute_command_t data);
+static void process_pattern_length_changed_command(player_t *player, const pattern_length_changed_command_t data);
 static void set_current_frame(player_t *, bool, bool);
 static void define_implicit_loop_start(player_t *);
 static void player_tick(player_t *player, uint64_t);
@@ -131,7 +132,6 @@ bool player_init(player_t *player, module_t *module, player_event_queue_t *playe
     init_null_instrument(player);
     calculate_fine_tuning(player);
     player_update_instruments(player);
-    define_implicit_loop_start(player);
     lfo_init_waveforms();
     player->initialised = true;
     return true;
@@ -435,6 +435,9 @@ static void process_player_command(player_t *player, const player_command_t comm
         case TRACK_MUTE_STATE_CHANGED:
             process_track_mute_state_changed_command(player, command.data.track_mute);
             break;
+        case PATTERN_LENGTH_CHANGED:
+            process_pattern_length_changed_command(player, command.data.pattern_length_changed);
+            break;
         case INSTRUMENT_UPDATED:
             synchronise_instrument(player, command.data.instrument_updated.instrument_no);
             break;
@@ -546,6 +549,18 @@ static void process_track_mute_state_changed_command(const player_t *player, con
     const bool new_state = player->module->tracks[track].muted;
     audio_channel_t *channel = player->tracks[track].audio_channel;
     channel->muted = new_state;
+}
+
+static void process_pattern_length_changed_command(player_t *player, const pattern_length_changed_command_t data)
+{
+    const int current_pattern = player->sequence.sequence[player->sequence.sequence_index];
+    if (current_pattern == data.pattern_no && player->sequence.looping_state.looping)
+    {
+        if (player->sequence.looping_state.commanded_by_ui)
+            sequencer_set_whole_pattern_loop(&player->sequence); // To reset the loop end.
+        else
+            sequencer_clear_loop(&player->sequence);
+    }
 }
 
 static audio_channel_t *initialise_audio_channels(const module_t *module, const gain_curves_t *gain_curves)
@@ -804,6 +819,7 @@ static void player_start(player_t *player)
     clear_loop_state(player);
     sequencer_clear_pattern_break(&player->sequence);
     sequencer_clear_sequence_jump(&player->sequence);
+    define_implicit_loop_start(player);
     if (player->sequence.looping_state.looping && !player->sequence.looping_state.commanded_by_ui)
     {
         sequencer_clear_loop(&player->sequence);

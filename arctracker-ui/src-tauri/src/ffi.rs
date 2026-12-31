@@ -128,18 +128,15 @@ pub struct PlayerEvent {
 pub enum PlayerCommandType {
     TogglePlay = 0,
     Seek = 1,
-    MidiNoteOn = 2,
-    MidiNoteOff = 3,
-    KeyboardNoteOn = 4,
-    KeyboardNoteOff = 5,
-    ToggleLoop = 6,
-    SetMasterGain = 7,
-    TrackMuteStateChanged = 8,
-    InstrumentUpdated = 9,
-    PlaybackPolicyUpdated = 10,
-    InitialBpmChanged = 11,
-    InitialPanningChanged = 12,
-    SilenceAllAudio = 13,
+    ToggleLoop = 2,
+    SetMasterGain = 3,
+    TrackMuteStateChanged = 4,
+    InstrumentUpdated = 5,
+    PlaybackPolicyUpdated = 6,
+    InitialBpmChanged = 7,
+    InitialPanningChanged = 8,
+    SilenceAllAudio = 9,
+    PatternLengthChanged = 10,
 }
 
 #[repr(C)]
@@ -147,30 +144,6 @@ pub enum PlayerCommandType {
 pub struct SeekCommand {
     pub new_sequence_pos: c_int,
     pub new_pattern_pos: c_int,
-}
-
-#[repr(C)]
-#[derive(Copy, Clone)]
-pub struct MidiNoteOnCommand {
-    pub track: c_int,
-    pub instrument_no: u8,
-    pub note: c_int,
-    pub velocity: u8,
-}
-
-#[repr(C)]
-#[derive(Copy, Clone)]
-pub struct KeyboardNoteOnCommand {
-    pub track: c_int,
-    pub instrument_no: u8,
-    pub note: c_int,
-}
-
-#[repr(C)]
-#[derive(Copy, Clone)]
-pub struct NoteOffCommand {
-    pub track: c_int,
-    pub instrument_no: u8,
 }
 
 #[repr(C)]
@@ -187,6 +160,24 @@ pub struct TrackMuteCommand {
 
 #[repr(C)]
 #[derive(Copy, Clone)]
+pub struct InstrumentUpdatedCommand {
+    pub instrument_no: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct TrackPanningCommand {
+    pub track: u8,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct PatternLengthChangedCommand {
+    pub pattern_no: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
 pub struct NoDataCommand {
     pub unused: u8,
 }
@@ -196,11 +187,11 @@ pub struct NoDataCommand {
 pub union PlayerCommandData {
     pub no_data_command: NoDataCommand,
     pub seek: SeekCommand,
-    pub midi_note_on: MidiNoteOnCommand,
-    pub keyboard_note_on: KeyboardNoteOnCommand,
-    pub note_off: NoteOffCommand,
     pub master_gain: MasterGainCommand,
     pub track_mute: TrackMuteCommand,
+    pub instrument_updated: InstrumentUpdatedCommand,
+    pub track_panning: TrackPanningCommand,
+    pub pattern_length_changed: PatternLengthChangedCommand,
 }
 
 #[repr(C)]

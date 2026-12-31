@@ -910,6 +910,15 @@ api_result_t arctracker_edit_set_pattern_length(arctracker_t *handle, const int 
     const edit_result_t result = editor_set_pattern_length(handle->module, pattern_no, new_length);
     if (!result.success)
         return failure(result.error_message);
+    const player_command_t command = {
+        .cmd_type = PATTERN_LENGTH_CHANGED,
+        .data = (player_command_data_t) {
+            .pattern_length_changed = (pattern_length_changed_command_t) {
+                .pattern_no = pattern_no,
+            },
+        },
+    };
+    arctracker_player_cmd(handle, &command);
     return SUCCESS;
 }
 

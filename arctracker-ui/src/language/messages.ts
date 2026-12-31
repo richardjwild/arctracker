@@ -26,7 +26,6 @@ const messages = {
     invalidPatternLength: "Pattern length must be a number between 1 and 1000.",
     invalidDefaultPatternLength:
       "Default pattern length must be a number between 1 and 1000.",
-    invalidSequencePosition: "Sequence position must be a number between 1 and the current song length",
     invalidTranspose: "Transpose must be between -12 and 12.",
     baseNoteNotSet: "Base note must be set.",
     invalidBaseNote: "Base note must be in the form C2, D#3, etc.",
@@ -258,6 +257,7 @@ const messageFns = {
     updateInstrument: (p: string) => `update instrument ${p}`,
     audioExportFailed: (p: string) => `Audio export failed: ${p}`,
     unrecognisedNote: (p: string) => `Unrecognised note: ${p}`,
+    invalidSequencePosition: (p: string) => `Sequence position must be a number between 0 and ${p}.`,
   },
 } as const;
 

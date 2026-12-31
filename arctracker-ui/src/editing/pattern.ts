@@ -22,14 +22,6 @@ import { sequence } from "./sequence.ts";
 import { cursor } from "./cursor.ts";
 import { messageFn2 } from "../language/messages.ts";
 
-function ensurePatternIndex() {
-  const patternNo = useStore.getState().sequence[sequence.currentPosition()];
-  const module = useStore.getState().module;
-  const currentLength = module.patternLengths[patternNo];
-  if (cursor.currentPosition().patternIndex >= currentLength)
-    cursor.updatePatternIndex(currentLength - 1);
-}
-
 export const MaxPatternLength = 1000;
 
 export const pattern = {
@@ -66,7 +58,7 @@ export const pattern = {
           const patternLengths = [...module.patternLengths];
           patternLengths[patternNo] = newLength;
           useStore.getState().updatePatterns(module.numPatterns, patternLengths);
-          ensurePatternIndex();
+          pattern.ensurePatternIndex();
           return true;
         },
         undo: async () => {
@@ -74,11 +66,18 @@ export const pattern = {
           const patternLengths = [...module.patternLengths];
           patternLengths[patternNo] = currentLength;
           useStore.getState().updatePatterns(module.numPatterns, patternLengths);
-          ensurePatternIndex();
+          pattern.ensurePatternIndex();
         },
         undoMessage: messageFn2("setPatternLength")(patternNo.toString(), newLength.toString()),
       });
     }
-    editor.restorePreviousEditMode();
-  }
+  },
+
+  ensurePatternIndex: () => {
+    const patternNo = useStore.getState().sequence[sequence.currentPosition()];
+    const module = useStore.getState().module;
+    const currentLength = module.patternLengths[patternNo];
+    if (cursor.currentPosition().patternIndex >= currentLength)
+      cursor.updatePatternIndex(currentLength - 1);
+  },
 };

@@ -32,7 +32,6 @@ import { commands } from "../../../../control/commands.ts";
 import { HorizontalScroll, patternLayout } from "../../../../rendering/patternLayout.ts";
 import { patternEvents } from "../../../../editing/patternEvents.ts";
 import { Cursor } from "../../../../editing/cursor.ts";
-import { hexadecimal } from "../../../../rendering/hexadecimal.ts";
 import { KeyHandler } from "../../../../keyboard/keyHandler.ts";
 import { useKeyboardHandler } from "../../../../hooks/useKeyboardHandler.ts";
 import { useDevicePixelRatio } from "../../../../hooks/useDevicePixelRatio.ts";
@@ -220,21 +219,18 @@ export default function PatternView() {
     };
   };
 
+  const isHex = (e: KeyboardEvent) => !e.metaKey && !e.ctrlKey && /^[0-9A-Za-z]$/i.test(e.key);
+
   const handleKeys: KeyHandler = (e) => {
     if (!patternEvents.editing()) return false;
     const cursorField = new Cursor().currentField();
-    if (cursorField.field === "sampleHigh" || cursorField.field === "sampleLow") {
-      const numberValue = hexadecimal.fromHexDigit(e.key);
-      if (numberValue === null) return false;
+    if (isHex(e) && (cursorField.field === "sampleHigh" || cursorField.field === "sampleLow")) {
       commands.editSampleField(cursorField, e.key);
       return true;
-    } else if (cursorField.field === "effectCode1" || cursorField.field === "effectCode2") {
-      if (e.metaKey || e.ctrlKey || !/^[0-9A-Za-z]$/i.test(e.key)) return false;
+    } else if (isHex(e) && (cursorField.field === "effectCode1" || cursorField.field === "effectCode2")) {
       commands.editEffectCode(cursorField, e.key);
       return true;
-    } else if (cursorField.field === "effectData1" || cursorField.field === "effectData2") {
-      const numberValue = hexadecimal.fromHexDigit(e.key);
-      if (numberValue === null) return false;
+    } else if (isHex(e) && (cursorField.field === "effectData1" || cursorField.field === "effectData2")) {
       commands.editEffectData(cursorField, e.key);
       return true;
     }
