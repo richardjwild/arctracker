@@ -35,12 +35,14 @@ function basicEditCommand(before: number[], after: number[]): EditCommand {
       await engine.setSequence(after);
       useStore.getState().setSequence(after);
       ensureSequencePosition();
+      pattern.ensurePatternIndex();
       return true;
     },
     undo: async () => {
       await engine.setSequence(before);
       useStore.getState().setSequence(before);
       ensureSequencePosition();
+      pattern.ensurePatternIndex();
     },
     undoMessage: "", // This will be overridden.
   };
