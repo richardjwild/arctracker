@@ -50,9 +50,7 @@ export default function SetMultipleEffects() {
   const onlyNoteOnsRef = useRef<HTMLInputElement>(null);
 
   const apply = () => {
-    if (effect.effectCode[0] > 0 || effect.effectCode[1] > 0) {
-      commands.setMultipleEffects(effectLane - 1, effect, onlyNoteOns);
-    }
+    commands.setMultipleEffects(effectLane - 1, effect, onlyNoteOns);
     editor.restorePreviousEditMode();
   };
 
@@ -84,6 +82,7 @@ export default function SetMultipleEffects() {
 
   useEffect(() => {
     if (!editing) return;
+    setEffectLane(1);
     setInputEffectLane("1");
     setInputEffectValue("");
     setEffect({ effectCode: [0, 0], effectData: [0, 0] });
@@ -115,6 +114,11 @@ export default function SetMultipleEffects() {
   };
 
   const validateEffectValue = () => {
+    if (inputEffectValue === "") {
+      setEffect({ effectCode: [0, 0], effectData: [0, 0] });
+      setInputEffectValue("0000");
+      return;
+    }
     const numberValue = hexadecimal.fromHex(inputEffectValue);
     if (numberValue === null) {
       void alerting.showError(message("invalidEffectValue"));
